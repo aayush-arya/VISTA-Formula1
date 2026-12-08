@@ -18,3 +18,26 @@ mlruns/
 .DS_Store
 .pytest_cache/
 .ruff_cache/
+
+# build / tooling
+*.egg-info/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+.env.*
+!.env.example
+
+# web
+node_modules/
+storybook-static/
+playwright-report/
+test-results/
+apps/web/src/api/schema.d.ts.tmp
+
+# data and media (never committed)
+*.parquet
+data/local/
+footage/
