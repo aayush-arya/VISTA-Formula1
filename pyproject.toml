@@ -2,7 +2,40 @@
 name = "vista"
 version = "0.1.0"
 description = "Video-informed race strategy copilot for Formula 1"
-requires-python = ">=3.10"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "pyarrow",
+    "pyyaml",
+    "pydantic>=2",
+    "httpx",
+]
+
+[project.optional-dependencies]
+fastf1 = ["fastf1"]
+vision = ["torch", "torchvision", "ultralytics", "opencv-python"]
+copilot = ["chromadb", "sentence-transformers", "rank-bm25"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "pyright",
+    "pre-commit",
+    "pandas-stubs",
+    "types-pyyaml",
+    "matplotlib",
+    "ipykernel",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -10,10 +43,24 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+addopts = "--cov=vista --cov-report=term-missing --cov-fail-under=50"
+
+[tool.coverage.run]
+branch = true
+source = ["src/vista"]
 
 [tool.ruff]
 line-length = 100
 src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "SIM"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"
+strict = ["src/vista/data/schema.py"]
+reportMissingTypeStubs = false
