@@ -1,0 +1,12 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    ports: ["8000:8000"]
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    ports: ["8080:80"]
+    depends_on: [api]
