@@ -1,9 +1,9 @@
 packages:
   - apps/*
+allowBuilds:
+  esbuild: true
 minimumReleaseAgeExclude:
   - '@storybook/builder-vite@11.0.5'
   - '@storybook/react-vite@11.0.5'
   - '@storybook/react@11.0.5'
   - storybook@11.0.5
-onlyBuiltDependencies:
-  - esbuild
