@@ -19,13 +19,21 @@ explain and recommend decisions with traceable numbers and citations.
 | Dashboard and overlay renderer | `src/vista/app` | planned |
 
 ## Quickstart
+Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js with pnpm are required.
+
 ```bash
-make setup            # virtualenv + dependencies
-source .venv/bin/activate
-make data             # download laps for races in configs/races.yaml
-make baseline         # leave-one-race-out tyre baseline
-make test
+uv sync --extra fastf1 --extra api        # Python environment from uv.lock
+pnpm install                              # web dependencies
+uv run pytest                             # Python tests (offline, fixtures only)
+uv run ruff check . && uv run pyright     # lint and type check
+pnpm --filter @vista/web test             # web tests
+pnpm --filter @vista/web storybook        # component catalogue on :6006
+uv run uvicorn vista_api.main:app --reload   # API on :8000
+docker compose -f infra/docker-compose.yml up --build   # api + web
 ```
+
+Windows PowerShell uses the same commands. `make data` and `make baseline` remain for the data
+pipeline.
 
 ## Conventions
 - Split by race, never by lap. One race is held out for final reporting.
