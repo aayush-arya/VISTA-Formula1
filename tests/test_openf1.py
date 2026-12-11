@@ -58,6 +58,11 @@ def test_pit_laps_cover_in_and_out_laps():
     assert list(build()["IsPitLap"]) == [False, True, True, False]
 
 
+def test_in_laps_derived_from_stints_when_pit_rows_missing():
+    df = build_lap_table(RACE, LAPS, STINTS, [], [], WEATHER, DRIVERS)
+    assert list(df["IsPitLap"]) == [False, True, True, False]
+
+
 def test_missing_lap_duration_becomes_nan():
     assert build()["LapTimeS"].isna().tolist() == [False, False, False, True]
 
@@ -77,9 +82,17 @@ def test_double_yellow_marks_overlapping_laps_only():
 def test_safety_car_window_beats_yellow():
     events = [rc(0, flag="YELLOW", scope="Track"),
               rc(95, category="SafetyCar", message="SAFETY CAR DEPLOYED"),
-              rc(200, category="SafetyCar", message="SAFETY CAR IN THIS LAP"),
+              rc(230, category="SafetyCar", message="SAFETY CAR IN THIS LAP"),
               rc(210, flag="CLEAR", scope="Track")]
     assert list(build(events)["TrackStatus"])[1:3] == ["4", "4"]
+
+
+def test_virtual_safety_car_escalating_to_safety_car():
+    # Message order mirrors what OpenF1 returned for a real race (VSC, then SC, then "IN THIS LAP").
+    events = [rc(95, category="SafetyCar", message="VIRTUAL SAFETY CAR DEPLOYED"),
+              rc(185, category="SafetyCar", message="SAFETY CAR DEPLOYED"),
+              rc(230, category="SafetyCar", message="SAFETY CAR IN THIS LAP")]
+    assert list(build(events)["TrackStatus"]) == ["1", "6", "4", "1"]
 
 
 def test_no_laps_raises():
@@ -112,6 +125,11 @@ def test_client_backs_off_on_429_then_succeeds(tmp_path):
     client = make_client(lambda req: next(answers), tmp_path, sleeps)
     assert client.get("laps", session_key=2) == []
     assert 3.0 in sleeps
+
+
+def test_client_treats_no_results_404_as_empty(tmp_path):
+    resp = httpx.Response(404, json={"detail": "No results found."})
+    assert make_client(lambda req: resp, tmp_path, []).get("pit", session_key=4) == []
 
 
 def test_client_raises_on_404(tmp_path):

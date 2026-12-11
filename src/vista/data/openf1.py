@@ -78,8 +78,20 @@ class OpenF1Client:
                 delay = float(retry_after) if retry_after else min(2.0**attempt, 30.0)
                 self._sleep(delay)
                 continue
+            if resp.status_code == 404 and _is_no_results(resp):
+                # Observed behaviour (not in the docs): empty results are a 404 with this body.
+                self.cache_dir.mkdir(parents=True, exist_ok=True)
+                path.write_text("[]", encoding="utf-8")
+                return []
             raise OpenF1Error(f"{endpoint} {params}: HTTP {resp.status_code}")
         raise OpenF1Error(f"{endpoint} {params}: retries exhausted")
+
+
+def _is_no_results(resp: httpx.Response) -> bool:
+    try:
+        return resp.json().get("detail") == "No results found."
+    except (ValueError, AttributeError):
+        return False
 
 
 def _ts(series: pd.Series) -> pd.Series:  # type: ignore[type-arg]
@@ -102,7 +114,8 @@ def _status_windows(race_control: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.T
     rc = rc.sort_values("date")
     end_of_data = rc["date"].max()
     open_flag: dict[tuple[Any, Any], tuple[pd.Timestamp, str]] = {}
-    open_sc: tuple[pd.Timestamp, str] | None = None
+    open_sc: pd.Timestamp | None = None
+    open_vsc: pd.Timestamp | None = None
     windows: list[tuple[pd.Timestamp, pd.Timestamp, str]] = []
     for row in rc.itertuples(index=False):
         flag = str(getattr(row, "flag", "") or "")
@@ -111,11 +124,19 @@ def _status_windows(race_control: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.T
         date: pd.Timestamp = row.date  # type: ignore[assignment]
         key = (getattr(row, "scope", None), getattr(row, "sector", None))
         if category == "SafetyCar":
-            code = "6" if "VIRTUAL" in message else "4"
-            if "DEPLOYED" in message and open_sc is None:
-                open_sc = (date, code)
-            elif open_sc is not None and ("IN THIS LAP" in message or "ENDING" in message):
-                windows.append((open_sc[0], date, open_sc[1]))
+            if "VIRTUAL" in message:
+                if "DEPLOYED" in message and open_vsc is None:
+                    open_vsc = date
+                elif "ENDING" in message and open_vsc is not None:
+                    windows.append((open_vsc, date, "6"))
+                    open_vsc = None
+            elif "DEPLOYED" in message and open_sc is None:
+                if open_vsc is not None:  # virtual safety car escalated to a full safety car
+                    windows.append((open_vsc, date, "6"))
+                    open_vsc = None
+                open_sc = date
+            elif open_sc is not None and "IN THIS LAP" in message:
+                windows.append((open_sc, date, "4"))
                 open_sc = None
         elif flag in ("YELLOW", "DOUBLE YELLOW", "RED") and key not in open_flag:
             open_flag[key] = (date, "5" if flag == "RED" else "2")
@@ -124,7 +145,9 @@ def _status_windows(race_control: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.T
             windows.append((start, date, code))
     windows.extend((s, end_of_data, c) for s, c in open_flag.values())
     if open_sc is not None:
-        windows.append((open_sc[0], end_of_data, open_sc[1]))
+        windows.append((open_sc, end_of_data, "4"))
+    if open_vsc is not None:
+        windows.append((open_vsc, end_of_data, "6"))
     return windows
 
 
@@ -173,6 +196,15 @@ def build_lap_table(
 
     # Pit laps: out-laps from `laps`, in-laps from `pit`.
     pit_laps = {(p["driver_number"], p["lap_number"]) for p in pits}
+    # In-laps also follow from stint boundaries (some sessions have stints but no `pit` rows).
+    last_stint: dict[int, int] = {
+        int(d): int(g["Stint"].max()) for d, g in st.groupby("DriverNumber")  # type: ignore[arg-type]
+    }
+    pit_laps |= {
+        (int(r.DriverNumber), int(r.s_end))  # type: ignore[arg-type]
+        for r in st.itertuples()
+        if int(r.Stint) != last_stint[int(r.DriverNumber)]  # type: ignore[arg-type]
+    }
     in_pit = [(d, n) in pit_laps for d, n in zip(df["DriverNumber"], df["LapNumber"], strict=True)]
     df["IsPitLap"] = df["is_pit_out_lap"].fillna(False).astype(bool) | pd.Series(in_pit, index=df.index)
 
