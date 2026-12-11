@@ -15,7 +15,26 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install uv
-      - run: uv sync --extra fastf1
+      - run: uv sync --extra fastf1 --extra api
       - run: uv run ruff check .
       - run: uv run pyright
       - run: uv run pytest -q
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - run: npm install -g pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vista/web tokens
+      - run: pnpm --filter @vista/web typecheck
+      - run: pnpm --filter @vista/web lint
+      - run: pnpm --filter @vista/web format
+      - run: pnpm --filter @vista/web test
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/docker-compose.yml build
