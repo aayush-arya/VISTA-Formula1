@@ -67,10 +67,18 @@ def _model(kind: str, seed: int = 0):
     raise ValueError(kind)
 
 
-def loro_eval(df: pd.DataFrame, kinds=("constant", "linear", "gbr"), seed: int = 0) -> pd.DataFrame:
-    """Leave-one-race-out evaluation. Returns MAE and RMSE per held-out race."""
-    feats = feature_list(df)
-    rows = []
+def loro_predictions(
+    df: pd.DataFrame,
+    kinds=("constant", "linear", "gbr"),
+    seed: int = 0,
+    features: list[str] | None = None,
+) -> pd.DataFrame:
+    """Leave-one-race-out predictions, one row per held-out lap and model.
+
+    Medians used for imputation are computed on the training races only.
+    """
+    feats = features if features is not None else feature_list(df)
+    parts = []
     for held in sorted(df["RaceId"].unique()):
         train, test = df[df["RaceId"] != held], df[df["RaceId"] == held]
         med = train[feats].median()
@@ -81,11 +89,33 @@ def loro_eval(df: pd.DataFrame, kinds=("constant", "linear", "gbr"), seed: int =
                 pred = np.full(len(yte), ytr.mean())
             else:
                 pred = _model(kind, seed).fit(Xtr, ytr).predict(Xte)
-            rows.append({
-                "held_out_race": held,
-                "model": kind,
-                "mae_s": mean_absolute_error(yte, pred),
-                "rmse_s": mean_squared_error(yte, pred) ** 0.5,
-                "n_laps": len(yte),
-            })
-    return pd.DataFrame(rows)
+            parts.append(pd.DataFrame({
+                "RaceId": held, "Driver": test["Driver"].to_numpy(),
+                "LapNumber": test["LapNumber"].to_numpy(), "model": kind,
+                "y": yte.to_numpy(), "pred": pred,
+            }))
+    return pd.concat(parts, ignore_index=True)
+
+
+def loro_eval(
+    df: pd.DataFrame,
+    kinds=("constant", "linear", "gbr"),
+    seed: int = 0,
+    features: list[str] | None = None,
+) -> pd.DataFrame:
+    """Leave-one-race-out evaluation. Returns MAE and RMSE per held-out race."""
+    preds = loro_predictions(df, kinds, seed, features)
+    rows = []
+    for (held, kind), g in preds.groupby(["RaceId", "model"], sort=True):
+        rows.append({
+            "held_out_race": held,
+            "model": kind,
+            "mae_s": mean_absolute_error(g["y"], g["pred"]),
+            "rmse_s": mean_squared_error(g["y"], g["pred"]) ** 0.5,
+            "n_laps": len(g),
+        })
+    out = pd.DataFrame(rows)
+    order = {k: i for i, k in enumerate(kinds)}
+    return out.sort_values(
+        ["held_out_race", "model"], key=lambda c: c.map(order) if c.name == "model" else c
+    ).reset_index(drop=True)
