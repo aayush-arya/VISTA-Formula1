@@ -159,6 +159,8 @@ def _track_status(lap_start: pd.Series, lap_end: pd.Series, windows: list) -> pd
         hit = (lap_start < end) & (lap_end > start)
         worse = hit & status.map(severity).lt(severity[code])
         status[worse] = code
+    # Laps without a start time cannot be placed in any window: mark unknown, never green.
+    status[lap_start.isna()] = "?"
     return status
 
 
@@ -217,9 +219,11 @@ def build_lap_table(
         w = w.sort_values("date").rename(columns={
             "track_temperature": "TrackTemp", "air_temperature": "AirTemp",
             "humidity": "Humidity", "rainfall": "Rainfall", "wind_speed": "WindSpeed"})
-        df = df.sort_values("lap_start")
-        df = pd.merge_asof(df, w[["date", "TrackTemp", "AirTemp", "Humidity", "Rainfall", "WindSpeed"]],
-                           left_on="lap_start", right_on="date", direction="backward")
+        wcols = ["date", "TrackTemp", "AirTemp", "Humidity", "Rainfall", "WindSpeed"]
+        timed = df[df["lap_start"].notna()].sort_values("lap_start")
+        untimed = df[df["lap_start"].isna()]  # no start time: weather stays missing
+        timed = pd.merge_asof(timed, w[wcols], left_on="lap_start", right_on="date", direction="backward")
+        df = pd.concat([timed, untimed], ignore_index=True)
         df["Rainfall"] = df["Rainfall"].astype(float)
 
     # Driver names and teams.

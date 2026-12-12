@@ -95,6 +95,15 @@ def test_virtual_safety_car_escalating_to_safety_car():
     assert list(build(events)["TrackStatus"]) == ["1", "6", "4", "1"]
 
 
+def test_lap_without_start_time_is_kept_with_unknown_status():
+    laps = [*LAPS, {"driver_number": 1, "lap_number": 5, "date_start": None, "lap_duration": 90.0,
+                    "is_pit_out_lap": False}]
+    stints = [*STINTS[:1], {**STINTS[1], "lap_end": 5}]
+    df = build_lap_table(RACE, laps, stints, PITS, [], WEATHER, DRIVERS)
+    last = df[df["LapNumber"] == 5].iloc[0]
+    assert last["TrackStatus"] == "?" and pd.isna(last["TrackTemp"])
+
+
 def test_no_laps_raises():
     with pytest.raises(OpenF1Error):
         build_lap_table(RACE, [], [], [], [], [], [])
