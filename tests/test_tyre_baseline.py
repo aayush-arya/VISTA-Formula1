@@ -24,9 +24,24 @@ def synthetic_laps(n_races=3, laps=50, seed=0) -> pd.DataFrame:
 
 def test_clean_laps_drops_pit_and_flagged_laps():
     df = synthetic_laps()
-    df.loc[0, "IsPitLap"] = True
-    df.loc[1, "TrackStatus"] = "4"
-    assert len(clean_laps(df)) == len(df) - 2
+    n_first_laps = int((df["LapNumber"] == 1).sum())
+    df.loc[5, "IsPitLap"] = True
+    df.loc[6, "TrackStatus"] = "4"
+    assert len(clean_laps(df)) == len(df) - n_first_laps - 2
+
+
+def test_clean_laps_drops_lap_one_and_wet_tyres_by_default():
+    df = synthetic_laps()
+    df.loc[10, "Compound"] = "INTERMEDIATE"
+    assert (clean_laps(df)["LapNumber"] > 1).all()
+    assert "INTERMEDIATE" not in set(clean_laps(df)["Compound"])
+    assert "INTERMEDIATE" in set(clean_laps(df, dry_only=False)["Compound"])
+
+
+def test_loro_is_reproducible_for_a_seed():
+    df = add_features(clean_laps(synthetic_laps()))
+    a, b = loro_eval(df, seed=3), loro_eval(df, seed=3)
+    assert a.equals(b)
 
 
 def test_loro_models_beat_constant_baseline():

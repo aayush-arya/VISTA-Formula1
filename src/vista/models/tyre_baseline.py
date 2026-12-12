@@ -12,13 +12,20 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 COMPOUNDS = ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]
+DRY_COMPOUNDS = ["SOFT", "MEDIUM", "HARD"]
 BASE_FEATURES = ["TyreLife", "RaceProgress"] + [f"is_{c}" for c in COMPOUNDS]
 OPTIONAL_FEATURES = ["TrackTemp", "Rainfall"]
 
 
-def clean_laps(df: pd.DataFrame) -> pd.DataFrame:
-    """Keep representative racing laps: green flag, accurate, not in/out laps."""
-    ok = df["LapTimeS"].notna() & df["Compound"].isin(COMPOUNDS)
+def clean_laps(df: pd.DataFrame, dry_only: bool = True, drop_first_lap: bool = True) -> pd.DataFrame:
+    """Keep representative racing laps: green flag, accurate, not in/out laps.
+
+    By default also drops lap 1 (standing start) and laps on intermediate/wet tyres, because the
+    reference pace and degradation model describe dry running only.
+    """
+    ok = df["LapTimeS"].notna() & df["Compound"].isin(DRY_COMPOUNDS if dry_only else COMPOUNDS)
+    if drop_first_lap:
+        ok &= df["LapNumber"] > 1
     ok &= ~df["IsPitLap"].astype(bool)
     if "IsAccurate" in df:
         ok &= df["IsAccurate"].fillna(False).astype(bool)
@@ -50,17 +57,17 @@ def feature_list(df: pd.DataFrame) -> list[str]:
     return BASE_FEATURES + [c for c in OPTIONAL_FEATURES if c in df.columns]
 
 
-def _model(kind: str):
+def _model(kind: str, seed: int = 0):
     if kind == "linear":
         return LinearRegression()
     if kind == "gbr":
         return GradientBoostingRegressor(
-            n_estimators=200, max_depth=3, learning_rate=0.05, random_state=0
+            n_estimators=200, max_depth=3, learning_rate=0.05, random_state=seed
         )
     raise ValueError(kind)
 
 
-def loro_eval(df: pd.DataFrame, kinds=("constant", "linear", "gbr")) -> pd.DataFrame:
+def loro_eval(df: pd.DataFrame, kinds=("constant", "linear", "gbr"), seed: int = 0) -> pd.DataFrame:
     """Leave-one-race-out evaluation. Returns MAE and RMSE per held-out race."""
     feats = feature_list(df)
     rows = []
@@ -73,7 +80,7 @@ def loro_eval(df: pd.DataFrame, kinds=("constant", "linear", "gbr")) -> pd.DataF
             if kind == "constant":
                 pred = np.full(len(yte), ytr.mean())
             else:
-                pred = _model(kind).fit(Xtr, ytr).predict(Xte)
+                pred = _model(kind, seed).fit(Xtr, ytr).predict(Xte)
             rows.append({
                 "held_out_race": held,
                 "model": kind,
