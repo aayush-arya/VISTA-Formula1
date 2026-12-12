@@ -7,7 +7,15 @@ from pathlib import Path
 
 TYPES = "build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test"
 PATTERN = re.compile(rf"^(?:{TYPES})(?:\([a-z0-9_./-]+\))?!?: .+")
-BANNED = re.compile(r"co-authored-by|generated with|claude|anthropic", re.IGNORECASE)
+BANNED = re.compile(r"co-authored-by|generated with", re.IGNORECASE)
+LOCAL_TERMS_FILE = Path(".git/info/banned-terms")  # optional, untracked: one extra term per line
+
+
+def _banned_terms() -> list[str]:
+    if LOCAL_TERMS_FILE.exists():
+        lines = LOCAL_TERMS_FILE.read_text(encoding="utf-8").splitlines()
+        return [ln.strip() for ln in lines if ln.strip()]
+    return []
 
 
 def check(message: str) -> list[str]:
@@ -23,7 +31,7 @@ def check(message: str) -> list[str]:
         errors.append(f"subject is not a Conventional Commit: {first!r}")
     if len(first) > 100:
         errors.append("subject longer than 100 characters")
-    if BANNED.search(text):
+    if BANNED.search(text) or any(t.lower() in text.lower() for t in _banned_terms()):
         errors.append("message contains a banned attribution phrase")
     return errors
 

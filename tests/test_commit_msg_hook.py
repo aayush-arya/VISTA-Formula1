@@ -19,3 +19,11 @@ def test_rejects_free_form_subject():
 
 def test_rejects_attribution_trailer():
     assert hook.check("chore: tidy\n\nCo-Authored-By: Someone <a@b.c>")
+
+
+def test_rejects_locally_configured_terms(tmp_path, monkeypatch):
+    terms = tmp_path / "terms"
+    terms.write_text("secret-tool\n", encoding="utf-8")
+    monkeypatch.setattr(hook, "LOCAL_TERMS_FILE", terms)
+    assert hook.check("chore: use Secret-Tool for x")
+    assert hook.check("chore: tidy imports") == []
