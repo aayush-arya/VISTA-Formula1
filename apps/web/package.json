@@ -12,13 +12,15 @@
     "format": "prettier --check .",
     "test": "vitest run",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "pnpm tokens && storybook build"
+    "build-storybook": "pnpm tokens && storybook build",
+    "gen:api": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@tanstack/react-query": "5.108.7",
-    "zustand": "5.1.0"
+    "zustand": "5.1.0",
+    "openapi-fetch": "0.17.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
@@ -37,6 +39,7 @@
     "typescript-eslint": "latest",
     "eslint-plugin-react-hooks": "latest",
     "storybook": "11.0.5",
-    "@storybook/react-vite": "11.0.5"
+    "@storybook/react-vite": "11.0.5",
+    "openapi-typescript": "7.13.0"
   }
 }

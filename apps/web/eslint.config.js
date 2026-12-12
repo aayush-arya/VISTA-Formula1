@@ -2,7 +2,15 @@ import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default tseslint.config(
-  { ignores: ["dist", "storybook-static", "node_modules", "src/styles/tokens.css"] },
+  {
+    ignores: [
+      "dist",
+      "storybook-static",
+      "node_modules",
+      "src/styles/tokens.css",
+      "src/api/schema.d.ts",
+    ],
+  },
   ...tseslint.configs.recommended,
   {
     files: ["src/**/*.{ts,tsx}"],
