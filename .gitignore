@@ -41,3 +41,4 @@ apps/web/src/api/schema.d.ts.tmp
 *.parquet
 data/local/
 footage/
+reports/*.csv

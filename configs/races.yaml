@@ -6,4 +6,6 @@ races:
   - {year: 2023, event: "Italian Grand Prix"}
   - {year: 2023, event: "Monaco Grand Prix"}
   - {year: 2023, event: "British Grand Prix"}
-holdout_race_id: null   # set after exploration, e.g. 2023_British_Grand_Prix
+# Final-test race, chosen 2026-12-11. Excluded from ALL development runs and touched only for final reporting.
+# Note: EXP-001 (logged) included it in its leave-one-race-out numbers before this decision.
+holdout_race_id: 2023_British_Grand_Prix
