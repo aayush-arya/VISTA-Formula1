@@ -12,8 +12,6 @@ belong to Formula One Licensing B.V.
 """
 from __future__ import annotations
 
-import hashlib
-import json
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -22,18 +20,19 @@ from typing import Any
 import httpx
 import pandas as pd
 
+from vista.data.http import CachedJsonClient, HttpSourceError
 from vista.data.schema import RaceRef
 
 BASE_URL = "https://api.openf1.org/v1"
 Rows = list[dict[str, Any]]
 
 
-class OpenF1Error(RuntimeError):
+class OpenF1Error(HttpSourceError):
     pass
 
 
-class OpenF1Client:
-    """Small HTTP client with an on-disk JSON cache, a minimum request interval and retries."""
+class OpenF1Client(CachedJsonClient):
+    """OpenF1 client. The docs state no rate limit, so we use a conservative 1 request/second."""
 
     def __init__(
         self,
@@ -44,47 +43,17 @@ class OpenF1Client:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self.cache_dir = Path(cache_dir)
-        self.min_interval_s = min_interval_s
-        self.max_retries = max_retries
-        self._client = client or httpx.Client(base_url=BASE_URL, timeout=60.0)
-        self._sleep = sleep
-        self._clock = clock
-        self._last_request = -1e9
+        super().__init__(BASE_URL, cache_dir, min_interval_s, None, max_retries, client, sleep, clock)
 
-    def _cache_path(self, endpoint: str, params: dict[str, Any]) -> Path:
-        key = json.dumps([endpoint, sorted(params.items())], default=str)
-        digest = hashlib.sha256(key.encode()).hexdigest()[:16]
-        return self.cache_dir / f"{endpoint}_{digest}.json"
+    def is_empty_result(self, resp: httpx.Response) -> bool:
+        # Observed behaviour (not in the docs): empty results are a 404 with this body.
+        return resp.status_code == 404 and _is_no_results(resp)
 
     def get(self, endpoint: str, **params: Any) -> Rows:
-        path = self._cache_path(endpoint, params)
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-
-        for attempt in range(self.max_retries + 1):
-            wait = self.min_interval_s - (self._clock() - self._last_request)
-            if wait > 0:
-                self._sleep(wait)
-            self._last_request = self._clock()
-            resp = self._client.get(f"/{endpoint}", params=params)
-            if resp.status_code == 200:
-                rows: Rows = resp.json()
-                self.cache_dir.mkdir(parents=True, exist_ok=True)
-                path.write_text(json.dumps(rows), encoding="utf-8")
-                return rows
-            if resp.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
-                retry_after = resp.headers.get("Retry-After")
-                delay = float(retry_after) if retry_after else min(2.0**attempt, 30.0)
-                self._sleep(delay)
-                continue
-            if resp.status_code == 404 and _is_no_results(resp):
-                # Observed behaviour (not in the docs): empty results are a 404 with this body.
-                self.cache_dir.mkdir(parents=True, exist_ok=True)
-                path.write_text("[]", encoding="utf-8")
-                return []
-            raise OpenF1Error(f"{endpoint} {params}: HTTP {resp.status_code}")
-        raise OpenF1Error(f"{endpoint} {params}: retries exhausted")
+        try:
+            return self.get_json(f"/{endpoint}", **params)
+        except HttpSourceError as exc:
+            raise OpenF1Error(str(exc)) from exc
 
 
 def _is_no_results(resp: httpx.Response) -> bool:
