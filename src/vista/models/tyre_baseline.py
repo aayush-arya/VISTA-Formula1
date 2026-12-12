@@ -14,7 +14,9 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 COMPOUNDS = ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]
 DRY_COMPOUNDS = ["SOFT", "MEDIUM", "HARD"]
 BASE_FEATURES = ["TyreLife", "RaceProgress"] + [f"is_{c}" for c in COMPOUNDS]
-OPTIONAL_FEATURES = ["TrackTemp", "Rainfall"]
+# TrackTemp was dropped from the defaults after EXP-004: with few training races it acts as a
+# race fingerprint and made the linear model worse (0.851 s to 0.893 s mean MAE).
+OPTIONAL_FEATURES = ["Rainfall"]
 
 
 def clean_laps(df: pd.DataFrame, dry_only: bool = True, drop_first_lap: bool = True) -> pd.DataFrame:

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from vista.models.tyre_baseline import add_features, clean_laps, loro_eval
+from vista.models.tyre_baseline import add_features, clean_laps, feature_list, loro_eval
 
 
 def synthetic_laps(n_races=3, laps=50, seed=0) -> pd.DataFrame:
@@ -52,3 +52,9 @@ def test_loro_models_beat_constant_baseline():
     mean = res.groupby("model")["mae_s"].mean()
     assert mean["linear"] < mean["constant"]
     assert mean["gbr"] < mean["constant"]
+
+
+def test_default_features_exclude_track_temperature():
+    df = add_features(clean_laps(synthetic_laps()))
+    assert "TrackTemp" in df.columns
+    assert "TrackTemp" not in feature_list(df)
