@@ -33,6 +33,9 @@ jobs:
       - run: pnpm --filter @vista/web lint
       - run: pnpm --filter @vista/web format
       - run: pnpm --filter @vista/web test
+      - run: pnpm --filter @vista/web build-storybook
+      - run: pnpm --filter @vista/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @vista/web e2e
   docker:
     runs-on: ubuntu-latest
     steps:
