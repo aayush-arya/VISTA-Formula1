@@ -5,7 +5,12 @@ session: R
 races:
   - {year: 2023, event: "Italian Grand Prix"}
   - {year: 2023, event: "Monaco Grand Prix"}
-  - {year: 2023, event: "British Grand Prix"}
+  - {year: 2023, event: "British Grand Prix"}   # held out, see holdout_race_id
+  # Added 2026-12-12 on data quality only (dry, no wet-tyre laps, >= 800 clean dry laps),
+  # chosen before any model result was seen on them.
+  - {year: 2023, event: "Bahrain Grand Prix"}
+  - {year: 2023, event: "Hungarian Grand Prix"}
+  - {year: 2023, event: "Abu Dhabi Grand Prix"}
 # Final-test race, chosen 2026-12-11. Excluded from ALL development runs and touched only for final reporting.
 # Note: EXP-001 (logged) included it in its leave-one-race-out numbers before this decision.
 holdout_race_id: 2023_British_Grand_Prix
