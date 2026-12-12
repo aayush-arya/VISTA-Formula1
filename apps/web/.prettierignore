@@ -4,3 +4,5 @@ src/styles/tokens.css
 pnpm-lock.yaml
 src/api/schema.d.ts
 src/api/openapi.json
+playwright-report
+test-results
