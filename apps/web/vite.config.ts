@@ -4,7 +4,13 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { port: 5173, proxy: { "/api": "http://localhost:8000" } },
+  server: {
+    port: 5173,
+    proxy: {
+      // The API has no /api prefix (nginx strips it in Docker), so strip it here too.
+      "/api": { target: "http://localhost:8000", rewrite: (p) => p.replace(/^\/api/, "") },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,
