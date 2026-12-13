@@ -1,8 +1,165 @@
 {
   "components": {
     "schemas": {
+      "ClipSummary": {
+        "properties": {
+          "duration_s": {
+            "title": "Duration S",
+            "type": "number"
+          },
+          "end_lap": {
+            "title": "End Lap",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "start_lap": {
+            "title": "Start Lap",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start_lap",
+          "end_lap",
+          "duration_s"
+        ],
+        "title": "ClipSummary",
+        "type": "object"
+      },
+      "DriverStateOut": {
+        "properties": {
+          "compound": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compound"
+          },
+          "driver": {
+            "title": "Driver",
+            "type": "string"
+          },
+          "driver_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Number"
+          },
+          "estimated": {
+            "description": "True if any lap time up to this lap was missing and filled",
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "gap_to_ahead_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap To Ahead S"
+          },
+          "gap_to_leader_s": {
+            "title": "Gap To Leader S",
+            "type": "number"
+          },
+          "last_lap_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Lap S"
+          },
+          "pit_stops": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pit Stops"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "tyre_life": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tyre Life"
+          }
+        },
+        "required": [
+          "driver",
+          "driver_number",
+          "position",
+          "gap_to_leader_s",
+          "gap_to_ahead_s",
+          "last_lap_s",
+          "compound",
+          "tyre_life",
+          "pit_stops",
+          "estimated"
+        ],
+        "title": "DriverStateOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "Health": {
         "properties": {
+          "data_mode": {
+            "description": "'demo' = synthetic bundle, 'local' = downloaded real data",
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "is_demo": {
+            "description": "True when every number shown is synthetic demo data",
+            "title": "Is Demo",
+            "type": "boolean"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -14,9 +171,345 @@
         },
         "required": [
           "status",
-          "version"
+          "version",
+          "data_mode",
+          "is_demo"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "LapOut": {
+        "properties": {
+          "compound": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compound"
+          },
+          "driver": {
+            "title": "Driver",
+            "type": "string"
+          },
+          "driver_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Number"
+          },
+          "is_pit_lap": {
+            "title": "Is Pit Lap",
+            "type": "boolean"
+          },
+          "lap": {
+            "title": "Lap",
+            "type": "integer"
+          },
+          "lap_time_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lap Time S"
+          },
+          "track_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Status"
+          },
+          "tyre_life": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tyre Life"
+          }
+        },
+        "required": [
+          "driver",
+          "driver_number",
+          "lap",
+          "lap_time_s",
+          "compound",
+          "tyre_life",
+          "is_pit_lap",
+          "track_status"
+        ],
+        "title": "LapOut",
+        "type": "object"
+      },
+      "OverlayBox": {
+        "properties": {
+          "driver": {
+            "title": "Driver",
+            "type": "string"
+          },
+          "gap_ahead_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Ahead S"
+          },
+          "h": {
+            "title": "H",
+            "type": "number"
+          },
+          "w": {
+            "title": "W",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "driver",
+          "x",
+          "y",
+          "w",
+          "h",
+          "gap_ahead_s"
+        ],
+        "title": "OverlayBox",
+        "type": "object"
+      },
+      "OverlayClip": {
+        "properties": {
+          "clip_id": {
+            "title": "Clip Id",
+            "type": "string"
+          },
+          "fps": {
+            "title": "Fps",
+            "type": "integer"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/OverlayFrame"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clip_id",
+          "fps",
+          "is_demo",
+          "note",
+          "frames"
+        ],
+        "title": "OverlayClip",
+        "type": "object"
+      },
+      "OverlayFrame": {
+        "properties": {
+          "boxes": {
+            "items": {
+              "$ref": "#/components/schemas/OverlayBox"
+            },
+            "title": "Boxes",
+            "type": "array"
+          },
+          "flag": {
+            "title": "Flag",
+            "type": "string"
+          },
+          "lap": {
+            "title": "Lap",
+            "type": "integer"
+          },
+          "t": {
+            "title": "T",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "lap",
+          "flag",
+          "boxes"
+        ],
+        "title": "OverlayFrame",
+        "type": "object"
+      },
+      "RaceStateOut": {
+        "properties": {
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/DriverStateOut"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "flag": {
+            "title": "Flag",
+            "type": "string"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DriverStateOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Requested driver, if any"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "lap": {
+            "title": "Lap",
+            "type": "integer"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "lap",
+          "flag",
+          "is_demo",
+          "drivers"
+        ],
+        "title": "RaceStateOut",
+        "type": "object"
+      },
+      "RaceSummary": {
+        "properties": {
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/ClipSummary"
+            },
+            "title": "Clips",
+            "type": "array"
+          },
+          "drivers": {
+            "title": "Drivers",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "laps": {
+            "title": "Laps",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "description": "'synthetic', 'openf1', ...",
+            "title": "Source",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "year",
+          "laps",
+          "drivers",
+          "source",
+          "is_demo",
+          "clips"
+        ],
+        "title": "RaceSummary",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       }
     }
@@ -45,6 +538,239 @@
         "summary": "Health",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/races": {
+      "get": {
+        "operationId": "list_races_races_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RaceSummary"
+                  },
+                  "title": "Response List Races Races Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Races",
+        "tags": [
+          "races"
+        ]
+      }
+    },
+    "/races/{race_id}/laps": {
+      "get": {
+        "operationId": "race_laps_races__race_id__laps_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "title": "Race Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "driver",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Driver"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LapOut"
+                  },
+                  "title": "Response Race Laps Races  Race Id  Laps Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Race Laps",
+        "tags": [
+          "races"
+        ]
+      }
+    },
+    "/races/{race_id}/state": {
+      "get": {
+        "operationId": "race_state_races__race_id__state_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "title": "Race Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Lap",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "driver",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Driver"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaceStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Race State",
+        "tags": [
+          "races"
+        ]
+      }
+    },
+    "/video/{clip_id}/overlay": {
+      "get": {
+        "operationId": "overlay_video__clip_id__overlay_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverlayClip"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Overlay",
+        "tags": [
+          "video"
+        ]
+      }
+    },
+    "/video/{clip_id}/stream": {
+      "get": {
+        "description": "Serve local footage from the git-ignored footage folder. 404 if the file is absent.",
+        "operationId": "stream_video__clip_id__stream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream",
+        "tags": [
+          "video"
         ]
       }
     }

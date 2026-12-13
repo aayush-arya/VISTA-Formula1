@@ -1,17 +1,21 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+from typing import Annotated
+
+from fastapi import Depends, FastAPI
 
 import vista
-
-
-class Health(BaseModel):
-    status: str
-    version: str
-
+from vista_api.deps import get_repo, get_settings
+from vista_api.repository import Repository
+from vista_api.routers import races, video
+from vista_api.schemas import Health
+from vista_api.settings import Settings
 
 app = FastAPI(title="VISTA API", version=vista.__version__)
+app.include_router(races.router)
+app.include_router(video.router)
 
 
 @app.get("/health", response_model=Health, tags=["meta"])
-def health() -> Health:
-    return Health(status="ok", version=vista.__version__)
+def health(
+    settings: Annotated[Settings, Depends(get_settings)], repo: Annotated[Repository, Depends(get_repo)]
+) -> Health:
+    return Health(status="ok", version=vista.__version__, data_mode=settings.data_mode, is_demo=repo.is_demo)

@@ -21,16 +21,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/races": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Races */
+        get: operations["list_races_races_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/races/{race_id}/laps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Race Laps */
+        get: operations["race_laps_races__race_id__laps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/races/{race_id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Race State */
+        get: operations["race_state_races__race_id__state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/video/{clip_id}/overlay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overlay */
+        get: operations["overlay_video__clip_id__overlay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/video/{clip_id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream
+         * @description Serve local footage from the git-ignored footage folder. 404 if the file is absent.
+         */
+        get: operations["stream_video__clip_id__stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ClipSummary */
+        ClipSummary: {
+            /** Duration S */
+            duration_s: number;
+            /** End Lap */
+            end_lap: number;
+            /** Id */
+            id: string;
+            /** Start Lap */
+            start_lap: number;
+            /** Title */
+            title: string;
+        };
+        /** DriverStateOut */
+        DriverStateOut: {
+            /** Compound */
+            compound: string | null;
+            /** Driver */
+            driver: string;
+            /** Driver Number */
+            driver_number: number | null;
+            /**
+             * Estimated
+             * @description True if any lap time up to this lap was missing and filled
+             */
+            estimated: boolean;
+            /** Gap To Ahead S */
+            gap_to_ahead_s: number | null;
+            /** Gap To Leader S */
+            gap_to_leader_s: number;
+            /** Last Lap S */
+            last_lap_s: number | null;
+            /** Pit Stops */
+            pit_stops: number | null;
+            /** Position */
+            position: number;
+            /** Tyre Life */
+            tyre_life: number | null;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
+            /**
+             * Data Mode
+             * @description 'demo' = synthetic bundle, 'local' = downloaded real data
+             */
+            data_mode: string;
+            /**
+             * Is Demo
+             * @description True when every number shown is synthetic demo data
+             */
+            is_demo: boolean;
             /** Status */
             status: string;
             /** Version */
             version: string;
+        };
+        /** LapOut */
+        LapOut: {
+            /** Compound */
+            compound: string | null;
+            /** Driver */
+            driver: string;
+            /** Driver Number */
+            driver_number: number | null;
+            /** Is Pit Lap */
+            is_pit_lap: boolean;
+            /** Lap */
+            lap: number;
+            /** Lap Time S */
+            lap_time_s: number | null;
+            /** Track Status */
+            track_status: string | null;
+            /** Tyre Life */
+            tyre_life: number | null;
+        };
+        /** OverlayBox */
+        OverlayBox: {
+            /** Driver */
+            driver: string;
+            /** Gap Ahead S */
+            gap_ahead_s: number | null;
+            /** H */
+            h: number;
+            /** W */
+            w: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** OverlayClip */
+        OverlayClip: {
+            /** Clip Id */
+            clip_id: string;
+            /** Fps */
+            fps: number;
+            /** Frames */
+            frames: components["schemas"]["OverlayFrame"][];
+            /** Is Demo */
+            is_demo: boolean;
+            /** Note */
+            note: string;
+        };
+        /** OverlayFrame */
+        OverlayFrame: {
+            /** Boxes */
+            boxes: components["schemas"]["OverlayBox"][];
+            /** Flag */
+            flag: string;
+            /** Lap */
+            lap: number;
+            /** T */
+            t: number;
+        };
+        /** RaceStateOut */
+        RaceStateOut: {
+            /** Drivers */
+            drivers: components["schemas"]["DriverStateOut"][];
+            /** Flag */
+            flag: string;
+            /** @description Requested driver, if any */
+            focus?: components["schemas"]["DriverStateOut"] | null;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Lap */
+            lap: number;
+            /** Race Id */
+            race_id: string;
+        };
+        /** RaceSummary */
+        RaceSummary: {
+            /** Clips */
+            clips: components["schemas"]["ClipSummary"][];
+            /** Drivers */
+            drivers: number;
+            /** Id */
+            id: string;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Laps */
+            laps: number;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @description 'synthetic', 'openf1', ...
+             */
+            source: string;
+            /** Year */
+            year: number;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -57,6 +307,153 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    list_races_races_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaceSummary"][];
+                };
+            };
+        };
+    };
+    race_laps_races__race_id__laps_get: {
+        parameters: {
+            query?: {
+                driver?: string | null;
+            };
+            header?: never;
+            path: {
+                race_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LapOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    race_state_races__race_id__state_get: {
+        parameters: {
+            query: {
+                lap: number;
+                driver?: string | null;
+            };
+            header?: never;
+            path: {
+                race_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaceStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overlay_video__clip_id__overlay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayClip"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_video__clip_id__stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
