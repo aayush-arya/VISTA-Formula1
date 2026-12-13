@@ -28,7 +28,7 @@ export function Replay() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-4">
-          <EmptyState title={t("replay.title")}>{t("replay.videoSoon")}</EmptyState>
+          <EmptyState title={t("replay.video")}>{t("replay.videoSoon")}</EmptyState>
           {race ? (
             <LapScrubber lap={lap} max={race.laps} onChange={setLap} />
           ) : (
@@ -37,15 +37,15 @@ export function Replay() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <MetricCard label={t("replay.lap")} value={race ? `${lap} / ${race.laps}` : "–"} />
             <MetricCard
-              label={t("tower.driver")}
+              label={t("replay.driversRunning")}
               value={state.data ? String(state.data.drivers.length) : "–"}
             />
             <MetricCard label={t("replay.flag")} value={state.data ? state.data.flag : "–"} />
           </div>
         </div>
         <div className="space-y-4">
-          <EmptyState title={t("replay.title")}>{t("replay.mapSoon")}</EmptyState>
-          <EmptyState title={t("replay.title")}>{t("replay.copilotSoon")}</EmptyState>
+          <EmptyState title={t("replay.map")}>{t("replay.mapSoon")}</EmptyState>
+          <EmptyState title={t("replay.copilot")}>{t("replay.copilotSoon")}</EmptyState>
         </div>
       </div>
 
