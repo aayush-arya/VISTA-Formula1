@@ -26,7 +26,8 @@ uv sync --extra fastf1 --extra api        # Python environment from uv.lock
 pnpm install                              # web dependencies
 uv run pytest                             # Python tests (offline, fixtures only)
 uv run ruff check . && uv run pyright     # lint and type check
-pnpm --filter @vista/web test             # web tests
+pnpm --filter @vista/web test             # web unit tests
+PW_CHANNEL=chrome pnpm --filter @vista/web e2e   # browser tests using your installed Chrome
 pnpm --filter @vista/web storybook        # component catalogue on :6006
 uv run uvicorn vista_api.main:app --reload   # API on :8000
 docker compose -f infra/docker-compose.yml up --build   # api + web

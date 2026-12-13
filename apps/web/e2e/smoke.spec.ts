@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
 test("library lists races and labels demo data", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Race Library" })).toBeVisible();
-  await expect(page.getByText("Demo Grand Prix (synthetic)")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Demo Grand Prix (synthetic)" })).toBeVisible();
   await expect(
     page.getByTitle("Every number shown is synthetic demo data, not real race data."),
   ).toBeVisible();
