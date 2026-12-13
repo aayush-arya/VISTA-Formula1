@@ -1,0 +1,27 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "./client";
+
+function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
+  if (res.data === undefined) {
+    throw new Error(`Request failed (HTTP ${res.response.status})`);
+  }
+  return res.data;
+}
+
+export const useHealth = () =>
+  useQuery({ queryKey: ["health"], queryFn: async () => unwrap(await api.GET("/health")) });
+
+export const useRaces = () =>
+  useQuery({ queryKey: ["races"], queryFn: async () => unwrap(await api.GET("/races")) });
+
+export const useRaceState = (raceId: string, lap: number) =>
+  useQuery({
+    queryKey: ["state", raceId, lap],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/races/{race_id}/state", {
+          params: { path: { race_id: raceId }, query: { lap } },
+        }),
+      ),
+    placeholderData: (previous) => previous,
+  });
