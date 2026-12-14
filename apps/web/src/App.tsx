@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { AppShell } from "./components/AppShell";
+import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { DataLicensing, Evaluation, Models } from "./pages/Placeholders";
 import { Replay } from "./pages/Replay";
+import { ReplayIndex } from "./pages/ReplayIndex";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -15,7 +17,9 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<AppShell />}>
-            <Route index element={<Library />} />
+            <Route index element={<Home />} />
+            <Route path="library" element={<Library />} />
+            <Route path="replay" element={<ReplayIndex />} />
             <Route path="races/:raceId" element={<Replay />} />
             <Route path="evaluation" element={<Evaluation />} />
             <Route path="models" element={<Models />} />
