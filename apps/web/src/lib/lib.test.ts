@@ -103,3 +103,14 @@ test("driverColor is deterministic", () => {
   expect(driverColor("ALP")).toBe(driverColor("ALP"));
   expect(driverColor("ALP")).toMatch(/^#[0-9a-f]{6}$/);
 });
+
+test("time and gap formatting", async () => {
+  const { fmtLap, fmtGap, fmtClock } = await import("./format");
+  expect(fmtLap(83.456)).toBe("1:23.456");
+  expect(fmtLap(59.9)).toBe("0:59.900");
+  expect(fmtLap(null)).toBe("–");
+  expect(fmtGap(1.5)).toBe("+1.500");
+  expect(fmtGap(undefined)).toBe("–");
+  expect(fmtClock(75)).toBe("01:15");
+  expect(fmtClock(-3)).toBe("00:00");
+});
