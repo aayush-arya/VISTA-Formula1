@@ -5,7 +5,10 @@ import { beforeEach, vi } from "vitest";
 import { api } from "../api/client";
 import { FlagPill } from "../components/FlagPill";
 import { t } from "../i18n";
+import { DataLicensing } from "./DataLicensing";
+import { Evaluation } from "./Evaluation";
 import { Library } from "./Library";
+import { Models } from "./Models";
 import { Replay } from "./Replay";
 
 vi.mock("../api/client", () => ({ api: { GET: vi.fn() } }));
@@ -58,6 +61,9 @@ function renderAt(path: string) {
         <Routes>
           <Route path="/" element={<Library />} />
           <Route path="/races/:raceId" element={<Replay />} />
+          <Route path="/evaluation" element={<Evaluation />} />
+          <Route path="/models" element={<Models />} />
+          <Route path="/data" element={<DataLicensing />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -202,4 +208,124 @@ test("FlagPill always carries a text label", () => {
 
 test("t() replaces placeholders", () => {
   expect(t("app.name")).toBe("VISTA");
+});
+
+// Hand-written fixtures shaped like the API responses; the numbers are not results.
+const EVAL_RUN = {
+  id: "demo-run",
+  title: "SYNTHETIC demo run (not results)",
+  is_demo: true,
+  note: "Random numbers.",
+  n_questions: 240,
+  metric: "Error rate",
+  rows: [
+    { config: "A", system: "LLM only", error_rate: 0.1, ci_low: 0.06, ci_high: 0.14, n: 240 },
+    {
+      config: "E",
+      system: "Rule-based, no LLM",
+      error_rate: 0.2,
+      ci_low: 0.15,
+      ci_high: 0.25,
+      n: 240,
+    },
+  ],
+  error_analysis: [
+    { category: "State extraction", share: 0.6 },
+    { category: "Rule grounding", share: 0.4 },
+  ],
+  failures: [{ id: "F-001", title: "Synthetic failure example 1", detail: "Placeholder text." }],
+};
+
+test("Evaluation labels the synthetic run, shows intervals and example failures", async () => {
+  GET.mockImplementation(() => ok([EVAL_RUN]));
+  renderAt("/evaluation");
+  expect(await screen.findByText(t("eval.demoBanner"), { exact: false })).toBeInTheDocument();
+  expect(screen.getByRole("table", { name: t("eval.tableCaption") })).toBeInTheDocument();
+  expect(screen.getByText("10.0%")).toBeInTheDocument();
+  expect(screen.getByText("6.0% to 14.0%")).toBeInTheDocument();
+  expect(screen.getAllByTestId("interval-bar")).toHaveLength(2);
+  expect(screen.getByText("Synthetic failure example 1")).toBeInTheDocument();
+});
+
+test("Evaluation shows an honest empty state when there are no runs", async () => {
+  GET.mockImplementation(() => ok([]));
+  renderAt("/evaluation");
+  expect(await screen.findByText(t("eval.noRuns"))).toBeInTheDocument();
+});
+
+test("Evaluation shows an error with retry", async () => {
+  GET.mockImplementation(() => Promise.resolve({ error: {}, response: { status: 500 } }));
+  renderAt("/evaluation");
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+});
+
+const MODELS = [
+  {
+    id: "tyre-baseline",
+    name: "Tyre lap-time baseline",
+    family: "pace",
+    status: "baseline",
+    method: "Linear and boosting.",
+    metric_name: "MAE",
+    metrics: [{ label: "Linear", value: 0.851, unit: "s" }],
+    evidence: "EXP-005",
+    limitation: "Not a degradation estimate.",
+    card: "docs/model_cards/tyre_baseline.md",
+  },
+  {
+    id: "pit-undercut",
+    name: "Pit and undercut outcome",
+    family: "strategy",
+    status: "planned",
+    method: "Not built yet.",
+    metric_name: "",
+    metrics: [],
+    evidence: "",
+    limitation: "No model exists.",
+    card: "",
+  },
+];
+
+test("Models shows real baseline numbers with evidence, and no numbers for planned models", async () => {
+  GET.mockImplementation(() => ok(MODELS));
+  renderAt("/models");
+  expect(await screen.findByText("0.851")).toBeInTheDocument();
+  expect(
+    screen.getByText(t("models.evidence", { id: "EXP-005" }), { exact: false }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(t("models.noMetrics"))).toBeInTheDocument();
+  expect(screen.getByText(t("models.calibrationEmpty"))).toBeInTheDocument();
+});
+
+const SOURCES = [
+  {
+    id: "footage",
+    name: "Race video",
+    provides: "Frames.",
+    access: "Local only.",
+    licence: "Owned by the rights holder.",
+    redistribution: "never",
+    redistribution_note: "Never committed.",
+    status: "planned",
+  },
+  {
+    id: "demo",
+    name: "Synthetic demo bundle",
+    provides: "Fictional data.",
+    access: "Generated.",
+    licence: "Project-owned.",
+    redistribution: "yes",
+    redistribution_note: "Committed.",
+    status: "in_use",
+  },
+];
+
+test("Data page shows the footage policy and a source register with redistribution status", async () => {
+  GET.mockImplementation(() => ok(SOURCES));
+  renderAt("/data");
+  expect(screen.getByText(t("data.footage"))).toBeInTheDocument();
+  expect(await screen.findByRole("table", { name: t("data.sourcesCaption") })).toBeInTheDocument();
+  expect(screen.getByText(t("data.redistribution.never"))).toBeInTheDocument();
+  expect(screen.getByText(t("data.redistribution.yes"))).toBeInTheDocument();
+  expect(screen.getByText(t("data.attribution"))).toBeInTheDocument();
 });

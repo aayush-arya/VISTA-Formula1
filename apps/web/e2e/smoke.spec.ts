@@ -42,6 +42,82 @@ const row = (driver: string, position: number) => ({
   estimated: false,
 });
 
+// Hand-written fixtures shaped like the API responses; the numbers are not results.
+const EVAL_RUNS = [
+  {
+    id: "demo-run",
+    title: "SYNTHETIC demo run (not results)",
+    is_demo: true,
+    note: "Random numbers.",
+    n_questions: 240,
+    metric: "Error rate",
+    rows: [
+      { config: "A", system: "LLM only", error_rate: 0.1, ci_low: 0.06, ci_high: 0.14, n: 240 },
+      {
+        config: "E",
+        system: "Rule-based, no LLM",
+        error_rate: 0.2,
+        ci_low: 0.15,
+        ci_high: 0.25,
+        n: 240,
+      },
+    ],
+    error_analysis: [
+      { category: "State extraction", share: 0.6 },
+      { category: "Rule grounding", share: 0.4 },
+    ],
+    failures: [{ id: "F-001", title: "Synthetic failure example 1", detail: "Placeholder text." }],
+  },
+];
+const MODELS = [
+  {
+    id: "tyre-baseline",
+    name: "Tyre lap-time baseline",
+    family: "pace",
+    status: "baseline",
+    method: "Linear and boosting.",
+    metric_name: "MAE",
+    metrics: [{ label: "Linear", value: 0.851, unit: "s" }],
+    evidence: "EXP-005",
+    limitation: "Not a degradation estimate.",
+    card: "docs/model_cards/tyre_baseline.md",
+  },
+  {
+    id: "pit-undercut",
+    name: "Pit and undercut outcome",
+    family: "strategy",
+    status: "planned",
+    method: "Not built yet.",
+    metric_name: "",
+    metrics: [],
+    evidence: "",
+    limitation: "No model exists.",
+    card: "",
+  },
+];
+const SOURCES = [
+  {
+    id: "footage",
+    name: "Race video",
+    provides: "Frames.",
+    access: "Local only.",
+    licence: "Owned by the rights holder.",
+    redistribution: "never",
+    redistribution_note: "Never committed.",
+    status: "planned",
+  },
+  {
+    id: "openf1",
+    name: "OpenF1",
+    provides: "Laps.",
+    access: "Public API.",
+    licence: "Unofficial project.",
+    redistribution: "derived_only",
+    redistribution_note: "Derived tables only.",
+    status: "in_use",
+  },
+];
+
 async function mockApi(page: Page) {
   await page.route(/\/api\//, async (route) => {
     const url = new URL(route.request().url());
@@ -53,6 +129,15 @@ async function mockApi(page: Page) {
       status = 200;
     } else if (path === "/video/demo-clip-1/overlay") {
       body = OVERLAY;
+      status = 200;
+    } else if (path === "/eval/runs") {
+      body = EVAL_RUNS;
+      status = 200;
+    } else if (path === "/models") {
+      body = MODELS;
+      status = 200;
+    } else if (path === "/data/sources") {
+      body = SOURCES;
       status = 200;
     } else if (path === "/races") {
       body = [RACE];
@@ -122,7 +207,21 @@ test("replay shows the video frame with a canvas, the track map and playback con
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
 });
 
-for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/data"]) {
+test("evaluation, models and data screens show real content, not error states", async ({
+  page,
+}) => {
+  await page.goto("/evaluation");
+  await expect(page.getByRole("table", { name: /Error rate by configuration/ })).toBeVisible();
+  await expect(page.getByRole("note")).toContainText("Synthetic demo run");
+  await page.goto("/models");
+  await expect(page.getByText("0.851")).toBeVisible();
+  await expect(page.getByText("No results yet")).toBeVisible();
+  await page.goto("/data");
+  await expect(page.getByRole("table", { name: /Every data source/ })).toBeVisible();
+  await expect(page.getByText("Never", { exact: true })).toBeVisible();
+});
+
+for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/models", "/data"]) {
   test(`no axe violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole("main").waitFor();
