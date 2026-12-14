@@ -20,7 +20,21 @@ const RACE = {
   drivers: 2,
   source: "synthetic",
   is_demo: true,
-  clips: [],
+  clips: [
+    { id: "demo-clip-1", title: "Synthetic overlay clip", start_lap: 1, end_lap: 3, duration_s: 3 },
+  ],
+};
+const OVERLAY = {
+  clip_id: "demo-clip-1",
+  fps: 1,
+  is_demo: true,
+  note: "SYNTHETIC",
+  frames: [1, 2, 3].map((lap, i) => ({
+    t: i,
+    lap,
+    flag: "GREEN",
+    boxes: [{ driver: "ALP", x: 0.1, y: 0.4, w: 0.1, h: 0.1, gap_ahead_s: null }],
+  })),
 };
 const row = (driver: string, position: number) => ({
   driver,
@@ -49,6 +63,9 @@ function renderAt(path: string) {
     </QueryClientProvider>,
   );
 }
+
+// jsdom has no canvas; the drawing code is covered by lib tests with a fake context.
+HTMLCanvasElement.prototype.getContext = () => null;
 
 beforeEach(() => {
   GET.mockReset();
@@ -79,28 +96,87 @@ test("Library shows an error with a retry action", async () => {
   expect(await screen.findByText(RACE.name)).toBeInTheDocument();
 });
 
-test("Replay renders the timing tower and lap scrubbing shortcuts", async () => {
-  GET.mockImplementation((path: string) =>
-    path === "/races"
-      ? ok([RACE])
-      : ok({
-          race_id: RACE.id,
-          lap: 1,
-          flag: "GREEN",
-          is_demo: true,
-          drivers: [row("ALP", 1), row("BRV", 2)],
-          focus: null,
-        }),
-  );
+function mockReplayApi() {
+  GET.mockImplementation((path: string) => {
+    if (path === "/races") return ok([RACE]);
+    if (path.startsWith("/video")) return ok(OVERLAY);
+    return ok({
+      race_id: RACE.id,
+      lap: 1,
+      flag: "GREEN",
+      is_demo: true,
+      drivers: [row("ALP", 1), row("BRV", 2)],
+      focus: null,
+    });
+  });
+}
+
+test("Replay renders the timing tower, track map, video frame and metrics", async () => {
+  mockReplayApi();
   renderAt(`/races/${RACE.id}`);
-  expect(await screen.findByRole("rowheader", { name: "ALP" })).toBeInTheDocument();
+  expect(await screen.findByRole("rowheader", { name: /ALP/ })).toBeInTheDocument();
+  expect(
+    screen.getByRole("img", { name: /Abstract circuit map. Order: ALP, BRV/ }),
+  ).toBeInTheDocument();
+  expect(
+    await screen.findByRole("img", { name: /Overlay frame: lap 1, GREEN, 1 cars boxed/ }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(t("metrics.note"))).toBeInTheDocument();
+  expect(screen.getByLabelText(t("tower.estimated"))).toBeInTheDocument();
+});
+
+test("Lap scrubbing shortcuts move the lap and the clip frame", async () => {
+  mockReplayApi();
+  renderAt(`/races/${RACE.id}`);
   const slider = await screen.findByRole("slider");
   expect(slider).toHaveValue("1");
   fireEvent.keyDown(slider, { key: "ArrowRight", shiftKey: true });
   expect(slider).toHaveValue("6");
   fireEvent.keyDown(slider, { key: "ArrowLeft", shiftKey: true });
   expect(slider).toHaveValue("1");
-  expect(screen.getByLabelText(t("tower.estimated"))).toBeInTheDocument();
+  // Global shortcuts apply when focus is not in a form control.
+  fireEvent.keyDown(document.body, { key: "ArrowRight" });
+  expect(slider).toHaveValue("2");
+  expect(await screen.findByRole("img", { name: /Overlay frame: lap 2/ })).toBeInTheDocument();
+  fireEvent.keyDown(document.body, { key: "End" });
+  expect(slider).toHaveValue("30");
+  fireEvent.keyDown(document.body, { key: "Home" });
+  expect(slider).toHaveValue("1");
+});
+
+test("Play button toggles and Space does too", async () => {
+  mockReplayApi();
+  renderAt(`/races/${RACE.id}`);
+  const play = await screen.findByRole("button", { name: t("video.play") });
+  fireEvent.click(play);
+  expect(screen.getByRole("button", { name: t("video.pause") })).toBeInTheDocument();
+  fireEvent.keyDown(document.body, { key: " " });
+  expect(screen.getByRole("button", { name: t("video.play") })).toBeInTheDocument();
+});
+
+test("Choosing a focus driver updates the metrics", async () => {
+  mockReplayApi();
+  renderAt(`/races/${RACE.id}`);
+  await screen.findByRole("rowheader", { name: /ALP/ });
+  fireEvent.change(screen.getByLabelText(t("map.focus")), { target: { value: "BRV" } });
+  expect(screen.getAllByText("BRV").length).toBeGreaterThan(1);
+});
+
+test("Replay shows an empty video state when the race has no clip", async () => {
+  GET.mockImplementation((path: string) =>
+    path === "/races"
+      ? ok([{ ...RACE, clips: [] }])
+      : ok({
+          race_id: RACE.id,
+          lap: 1,
+          flag: "GREEN",
+          is_demo: true,
+          drivers: [row("ALP", 1)],
+          focus: null,
+        }),
+  );
+  renderAt(`/races/${RACE.id}`);
+  expect(await screen.findByText(t("video.none"))).toBeInTheDocument();
 });
 
 test("FlagPill always carries a text label", () => {

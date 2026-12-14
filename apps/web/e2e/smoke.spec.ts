@@ -10,7 +10,24 @@ const RACE = {
   drivers: 2,
   source: "synthetic",
   is_demo: true,
-  clips: [],
+  clips: [
+    { id: "demo-clip-1", title: "Synthetic overlay clip", start_lap: 1, end_lap: 3, duration_s: 3 },
+  ],
+};
+const OVERLAY = {
+  clip_id: "demo-clip-1",
+  fps: 1,
+  is_demo: true,
+  note: "SYNTHETIC",
+  frames: [1, 2, 3].map((lap, i) => ({
+    t: i,
+    lap,
+    flag: "GREEN",
+    boxes: [
+      { driver: "ALP", x: 0.1, y: 0.4, w: 0.12, h: 0.1, gap_ahead_s: null },
+      { driver: "BRV", x: 0.4, y: 0.5, w: 0.12, h: 0.1, gap_ahead_s: 1.2 },
+    ],
+  })),
 };
 const row = (driver: string, position: number) => ({
   driver,
@@ -33,6 +50,9 @@ async function mockApi(page: Page) {
     let status = 404;
     if (path === "/health") {
       body = { status: "ok", version: "test", data_mode: "demo", is_demo: true };
+      status = 200;
+    } else if (path === "/video/demo-clip-1/overlay") {
+      body = OVERLAY;
       status = 200;
     } else if (path === "/races") {
       body = [RACE];
@@ -81,6 +101,25 @@ test("home shows the hero and the replay shortcut opens the first race", async (
   await page.getByRole("link", { name: "Enter race replay" }).first().click();
   await expect(page).toHaveURL(/\/races\/2099_Demo_Grand_Prix/);
   await expect(page.getByRole("rowheader", { name: "ALP" })).toBeVisible();
+});
+
+test("replay shows the video frame with a canvas, the track map and playback controls", async ({
+  page,
+}) => {
+  await page.goto(`/races/${RACE.id}`);
+  await expect(page.getByRole("img", { name: /Overlay frame: lap 1/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Abstract circuit map/ })).toBeVisible();
+  const canvas = page.locator("canvas");
+  await expect(canvas).toBeVisible();
+  // The overlay was actually drawn: the canvas has non-transparent pixels.
+  const drawn = await canvas.evaluate((c: HTMLCanvasElement) => {
+    const ctx = c.getContext("2d");
+    if (!ctx) return false;
+    return ctx.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  });
+  expect(drawn).toBe(true);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
 });
 
 for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/data"]) {
