@@ -2,7 +2,6 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { t } from "../i18n";
 import type { StringKey } from "../i18n/en";
 import { useHealth } from "../api/hooks";
-import { useUi } from "../store";
 import { DemoTag } from "./DemoTag";
 import { Icon, type IconName } from "./Icon";
 import { VistaLogo } from "./VistaLogo";
@@ -25,7 +24,6 @@ function useIsActive() {
 }
 
 export function AppShell() {
-  const { theme, toggleTheme } = useUi();
   const isActive = useIsActive();
   const health = useHealth();
   const current = NAV.find((n) => isActive(n.to) && n.to !== "/") ?? NAV[0]!;
@@ -103,14 +101,6 @@ export function AppShell() {
           </div>
           <div className="flex items-center gap-3">
             <DemoTag />
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={t("theme.toggle")}
-              className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
-            >
-              {theme === "dark" ? t("theme.light") : t("theme.dark")}
-            </button>
           </div>
         </header>
         <main id="main" className="min-w-0 flex-1 p-4 pb-24 md:p-6 md:pb-6">

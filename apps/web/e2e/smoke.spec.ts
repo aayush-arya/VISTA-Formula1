@@ -83,15 +83,12 @@ test("home shows the hero and the replay shortcut opens the first race", async (
   await expect(page.getByRole("rowheader", { name: "ALP" })).toBeVisible();
 });
 
-for (const theme of ["dark", "light"]) {
-  for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/data"]) {
-    test(`no axe violations on ${path} in ${theme} theme`, async ({ page }) => {
-      await page.goto(path);
-      await page.evaluate((th) => (document.documentElement.dataset.theme = th), theme);
-      await page.getByRole("main").waitFor();
-      if (path.startsWith("/races/")) await page.getByRole("rowheader", { name: "ALP" }).waitFor();
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-      expect(results.violations).toEqual([]);
-    });
-  }
+for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/data"]) {
+  test(`no axe violations on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await page.getByRole("main").waitFor();
+    if (path.startsWith("/races/")) await page.getByRole("rowheader", { name: "ALP" }).waitFor();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(results.violations).toEqual([]);
+  });
 }
