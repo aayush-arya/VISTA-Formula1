@@ -1,19 +1,55 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useRaceState, useRaces } from "../api/hooks";
+import { CopilotPlaceholder } from "../components/CopilotPlaceholder";
 import { FlagPill } from "../components/FlagPill";
 import { LapScrubber } from "../components/LapScrubber";
-import { MetricCard } from "../components/MetricCard";
+import { MetricsStrip } from "../components/MetricsStrip";
 import { TimingTower } from "../components/TimingTower";
+import { TrackMap } from "../components/TrackMap";
+import { VideoPanel } from "../components/VideoPanel";
 import { EmptyState, ErrorState, Skeleton } from "../components/states";
 import { t } from "../i18n";
+
+function isTypingTarget(el: EventTarget | null): boolean {
+  return (
+    el instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(el.tagName)
+  );
+}
 
 export function Replay() {
   const { raceId = "" } = useParams();
   const races = useRaces();
-  const [lap, setLap] = useState(1);
   const race = races.data?.find((r) => r.id === raceId);
+  const clip = race?.clips[0];
+  const totalLaps = race?.laps ?? 1;
+  const [lapState, setLap] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [focusState, setFocus] = useState<string | undefined>();
+  const lap = lapState ?? clip?.start_lap ?? 1;
   const state = useRaceState(raceId, lap);
+  const rows = state.data?.drivers;
+  const focusCode = focusState ?? rows?.[0]?.driver;
+  const focus = rows?.find((d) => d.driver === focusCode);
+  const togglePlay = useCallback(() => setPlaying((p) => !p), []);
+
+  // Keyboard: Left/Right = 1 lap, Shift = 5 laps, Home/End = first/last, Space = play/pause.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      const step = e.shiftKey ? 5 : 1;
+      const clamp = (n: number) => Math.min(totalLaps, Math.max(1, n));
+      if (e.key === "ArrowRight") setLap(clamp(lap + step));
+      else if (e.key === "ArrowLeft") setLap(clamp(lap - step));
+      else if (e.key === "Home") setLap(1);
+      else if (e.key === "End") setLap(totalLaps);
+      else if (e.key === " ") togglePlay();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lap, totalLaps, togglePlay]);
 
   if (races.error)
     return <ErrorState message={races.error.message} onRetry={() => void races.refetch()} />;
@@ -22,39 +58,56 @@ export function Replay() {
   return (
     <section>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{race ? race.name : t("replay.title")}</h1>
+        <h1 className="font-display text-2xl font-semibold">
+          {race ? race.name : t("replay.title")}
+        </h1>
         {state.data && <FlagPill flag={state.data.flag} />}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
-        <div className="space-y-4">
-          <EmptyState title={t("replay.video")}>{t("replay.videoSoon")}</EmptyState>
-          {race ? (
-            <LapScrubber lap={lap} max={race.laps} onChange={setLap} />
-          ) : (
-            <Skeleton className="h-12" />
-          )}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <MetricCard label={t("replay.lap")} value={race ? `${lap} / ${race.laps}` : "–"} />
-            <MetricCard
-              label={t("replay.driversRunning")}
-              value={state.data ? String(state.data.drivers.length) : "–"}
-            />
-            <MetricCard label={t("replay.flag")} value={state.data ? state.data.flag : "–"} />
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.85fr)]">
+            <VideoPanel
+              clip={clip}
+              lap={lap}
+              totalLaps={totalLaps}
+              onLapChange={setLap}
+              focus={focusCode}
+              playing={playing}
+              onTogglePlay={togglePlay}
+            >
+              {race ? (
+                <LapScrubber lap={lap} max={totalLaps} onChange={setLap} />
+              ) : (
+                <Skeleton className="h-12" />
+              )}
+            </VideoPanel>
+            {rows ? (
+              <TrackMap drivers={rows} focus={focusCode} onFocusChange={setFocus} />
+            ) : (
+              <Skeleton className="h-72" />
+            )}
           </div>
+          {state.data ? (
+            <MetricsStrip lap={lap} totalLaps={totalLaps} flag={state.data.flag} focus={focus} />
+          ) : (
+            <Skeleton className="h-24" />
+          )}
+          {state.isPending && <Skeleton className="h-64" />}
+          {state.error && !state.data && (
+            <ErrorState message={state.error.message} onRetry={() => void state.refetch()} />
+          )}
+          {rows && (
+            <TimingTower
+              rows={rows}
+              lap={lap}
+              totalLaps={totalLaps}
+              focus={focusCode}
+              onFocus={setFocus}
+            />
+          )}
         </div>
-        <div className="space-y-4">
-          <EmptyState title={t("replay.map")}>{t("replay.mapSoon")}</EmptyState>
-          <EmptyState title={t("replay.copilot")}>{t("replay.copilotSoon")}</EmptyState>
-        </div>
-      </div>
-
-      <div className="mt-6">
-        {state.isPending && <Skeleton className="h-64" />}
-        {state.error && !state.data && (
-          <ErrorState message={state.error.message} onRetry={() => void state.refetch()} />
-        )}
-        {state.data && <TimingTower rows={state.data.drivers} />}
+        <CopilotPlaceholder />
       </div>
     </section>
   );

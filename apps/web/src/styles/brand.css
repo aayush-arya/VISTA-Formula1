@@ -212,3 +212,38 @@
     );
   }
 }
+
+/* Replay video stage: abstract placeholder scene (no real footage). Boxes are drawn on a canvas above it. */
+.video-stage {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  background: linear-gradient(165deg, #30363c 0%, #181d22 51%, #272d32 52%, #101316 100%);
+  box-shadow: inset 0 0 90px rgb(0 0 0 / 0.45);
+}
+.video-stage::before {
+  content: "";
+  position: absolute;
+  inset: 52% -5% 0;
+  transform: perspective(300px) rotateX(55deg);
+  border-top: 2px solid #616970;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 70px,
+    rgb(255 255 255 / 0.08) 71px 72px
+  );
+}
+.video-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(to bottom, var(--color-accent), transparent 70%);
+}
+@media (max-width: 767px) {
+  .video-stage {
+    height: 230px;
+  }
+}

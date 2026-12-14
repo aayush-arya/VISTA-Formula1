@@ -67,6 +67,29 @@ export const en = {
   "data.intro": "Sources, licences and the footage policy.",
   "data.footage":
     "Raw footage is never stored in this repository or redistributed. Real footage loads only from a local, git-ignored folder.",
+  "video.title": "Replay video",
+  "video.source": "Synthetic placeholder video",
+  "video.note": "Synthetic demo visual, no broadcast footage",
+  "video.none": "No video clip for this race",
+  "video.noneHint": "Clips come from the demo bundle or a local, git-ignored footage folder.",
+  "video.play": "Play",
+  "video.pause": "Pause",
+  "video.speed": "Playback speed",
+  "video.frameLabel": "Overlay frame: lap {lap}, {flag}, {cars} cars boxed",
+  "video.clipRange": "Clip covers laps {from} to {to}",
+  "map.title": "Track position",
+  "map.focus": "Focus driver",
+  "map.note": "Abstract circuit, not a real layout. Positions come from race gaps.",
+  "map.label": "Abstract circuit map. Order: {order}",
+  "metrics.lap": "Lap",
+  "metrics.gapAhead": "Gap ahead",
+  "metrics.gapLeader": "Gap to leader",
+  "metrics.tyre": "Tyre age",
+  "metrics.lastLap": "Last lap",
+  "metrics.note":
+    "Prediction outputs (degradation, undercut, safety car) connect in a later phase.",
+  "copilot.title": "Strategy copilot",
+  "copilot.hint": "Answers will show their tool calls and rule citations.",
 } as const;
 
 export type StringKey = keyof typeof en;

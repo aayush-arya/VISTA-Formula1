@@ -25,3 +25,15 @@ export const useRaceState = (raceId: string, lap: number) =>
       ),
     placeholderData: (previous) => previous,
   });
+
+export const useOverlay = (clipId: string | undefined) =>
+  useQuery({
+    queryKey: ["overlay", clipId],
+    enabled: clipId !== undefined,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/video/{clip_id}/overlay", {
+          params: { path: { clip_id: clipId ?? "" } },
+        }),
+      ),
+  });
