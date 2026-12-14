@@ -34,6 +34,7 @@ export const en = {
   "library.laps": "laps",
   "library.drivers": "drivers",
   "library.clips": "clips",
+  "library.clip": "clip",
   "library.open": "Open replay",
   "replay.title": "Race Replay",
   "replay.lap": "Lap",

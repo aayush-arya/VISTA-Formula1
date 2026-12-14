@@ -13,7 +13,11 @@ export function ClipList({ race }: { race: Race | undefined }) {
   return (
     <Panel
       title={t("library.clipsTitle")}
-      right={race && <Pill>{`${race.clips.length} ${t("library.clips")}`}</Pill>}
+      right={
+        race && (
+          <Pill>{`${race.clips.length} ${t(race.clips.length === 1 ? "library.clip" : "library.clips")}`}</Pill>
+        )
+      }
     >
       {!race || race.clips.length === 0 ? (
         <div className="p-4">

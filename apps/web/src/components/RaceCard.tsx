@@ -53,7 +53,8 @@ export function RaceCard({ race, index, selected, onSelect }: Props) {
             <span className="num">{race.drivers}</span> {t("library.drivers")}
           </p>
           <p className="mt-2 text-xs text-info">
-            <span className="num">{race.clips.length}</span> {t("library.clips")}
+            <span className="num">{race.clips.length}</span>{" "}
+            {t(race.clips.length === 1 ? "library.clip" : "library.clips")}
             {race.is_demo && <span className="ml-2 text-warning">{t("demo.tag")}</span>}
           </p>
         </div>
