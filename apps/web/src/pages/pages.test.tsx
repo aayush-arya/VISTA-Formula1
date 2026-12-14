@@ -79,6 +79,22 @@ test("Library shows skeletons, then race cards labelled as demo", async () => {
   expect(screen.getByText(t("demo.tag"))).toBeInTheDocument();
 });
 
+test("Library lists the selected race's clips with links that open the replay on that clip", async () => {
+  GET.mockImplementation(() => ok([RACE]));
+  renderAt("/");
+  const clip = await screen.findByRole("link", { name: /Synthetic overlay clip/ });
+  expect(clip).toHaveAttribute("href", `/races/${RACE.id}?clip=demo-clip-1`);
+  expect(screen.getByText("Laps 1 to 3 · Synthetic demo clip")).toBeInTheDocument();
+});
+
+test("Library source filter hides demo races", async () => {
+  GET.mockImplementation(() => ok([RACE]));
+  renderAt("/");
+  await screen.findByText(RACE.name);
+  fireEvent.change(screen.getByLabelText(t("library.source")), { target: { value: "real" } });
+  expect(screen.getByText(t("library.empty"))).toBeInTheDocument();
+});
+
 test("Library shows an empty state when search matches nothing", async () => {
   GET.mockImplementation(() => ok([RACE]));
   renderAt("/");

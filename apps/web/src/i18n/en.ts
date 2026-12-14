@@ -90,6 +90,17 @@ export const en = {
     "Prediction outputs (degradation, undercut, safety car) connect in a later phase.",
   "copilot.title": "Strategy copilot",
   "copilot.hint": "Answers will show their tool calls and rule citations.",
+  "library.eyebrow": "Session archive",
+  "library.intro":
+    "Races and clips aligned with timing and strategy data. Demo clips are synthetic; real footage loads only from a local, git-ignored folder.",
+  "library.source": "Source",
+  "library.sourceAll": "All sources",
+  "library.sourceDemo": "Synthetic demo",
+  "library.sourceReal": "Real data",
+  "library.clipsTitle": "Available clips",
+  "library.clipsEmpty": "This race has no clips yet.",
+  "library.clipDemo": "Synthetic demo clip",
+  "library.laps.range": "Laps {from} to {to}",
 } as const;
 
 export type StringKey = keyof typeof en;

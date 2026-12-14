@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { useRaceState, useRaces } from "../api/hooks";
 import { CopilotPlaceholder } from "../components/CopilotPlaceholder";
 import { FlagPill } from "../components/FlagPill";
@@ -21,7 +21,8 @@ export function Replay() {
   const { raceId = "" } = useParams();
   const races = useRaces();
   const race = races.data?.find((r) => r.id === raceId);
-  const clip = race?.clips[0];
+  const [params] = useSearchParams();
+  const clip = race?.clips.find((c) => c.id === params.get("clip")) ?? race?.clips[0];
   const totalLaps = race?.laps ?? 1;
   const [lapState, setLap] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
