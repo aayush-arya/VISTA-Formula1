@@ -6,6 +6,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL: "http://localhost:4173",
+    // Motion off so accessibility scans measure contrast at rest, not mid-transition.
+    reducedMotion: "reduce",
     // Set PW_CHANNEL=chrome to use an installed Chrome instead of downloading Playwright's browser.
     channel: process.env.PW_CHANNEL || undefined,
   },
