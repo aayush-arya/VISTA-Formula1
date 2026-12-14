@@ -12,7 +12,7 @@ def test_committed_bundle_matches_generator(tmp_path, monkeypatch):
     spec.loader.exec_module(mod)
     monkeypatch.setattr(mod, "OUT", tmp_path)
     mod.main()
-    for name in ("races.json", f"laps/{mod.RACE_ID}.json", f"overlay/{mod.CLIP_ID}.json"):
+    for name in ("races.json", f"laps/{mod.RACE_ID}.json", f"overlay/{mod.CLIP_ID}.json", "eval/demo-run.json"):
         assert (tmp_path / name).read_text(encoding="utf-8") == (ROOT / "demo_bundle" / name).read_text(
             encoding="utf-8"
         ), f"{name} is stale: run python scripts/make_demo_bundle.py"
