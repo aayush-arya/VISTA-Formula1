@@ -37,3 +37,15 @@ export const useOverlay = (clipId: string | undefined) =>
         }),
       ),
   });
+
+export const useDataSources = () =>
+  useQuery({
+    queryKey: ["data-sources"],
+    queryFn: async () => unwrap(await api.GET("/data/sources")),
+  });
+
+export const useModels = () =>
+  useQuery({ queryKey: ["models"], queryFn: async () => unwrap(await api.GET("/models")) });
+
+export const useEvalRuns = () =>
+  useQuery({ queryKey: ["eval-runs"], queryFn: async () => unwrap(await api.GET("/eval/runs")) });

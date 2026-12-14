@@ -3,7 +3,9 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { AppShell } from "./components/AppShell";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
-import { DataLicensing, Evaluation, Models } from "./pages/Placeholders";
+import { DataLicensing } from "./pages/DataLicensing";
+import { Evaluation } from "./pages/Evaluation";
+import { Models } from "./pages/Models";
 import { Replay } from "./pages/Replay";
 import { ReplayIndex } from "./pages/ReplayIndex";
 
