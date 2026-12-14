@@ -1,5 +1,5 @@
 import { useEvalRuns } from "../api/hooks";
-import { IntervalBar } from "../components/IntervalBar";
+import { EvaluationTable } from "../components/EvaluationTable";
 import { Panel } from "../components/Panel";
 import { Pill } from "../components/Pill";
 import { EmptyState, ErrorState, Skeleton } from "../components/states";
@@ -10,7 +10,6 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 export function Evaluation() {
   const { data, error, isPending, refetch } = useEvalRuns();
   const run = data?.[0];
-  const max = run ? Math.max(0.01, ...run.rows.map((r) => r.ci_high)) * 1.1 : 1;
 
   return (
     <section className="mx-auto max-w-[1380px] space-y-4">
@@ -43,55 +42,7 @@ export function Evaluation() {
             title={run.title}
             right={<Pill>{t("eval.questions", { n: run.n_questions })}</Pill>}
           >
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">{t("eval.tableCaption")}</caption>
-                <thead className="text-xs text-muted">
-                  <tr className="border-b border-border">
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("eval.col.config")}
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("eval.col.system")}
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("eval.col.error")}
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("eval.col.interval")}
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("eval.col.n")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {run.rows.map((r) => (
-                    <tr key={r.config} className="border-b border-border last:border-b-0">
-                      <th scope="row" className="num px-3 py-3 font-semibold">
-                        {r.config}
-                      </th>
-                      <td className="px-3 py-3">{r.system}</td>
-                      <td className="num px-3 py-3">{pct(r.error_rate)}</td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-3">
-                          <IntervalBar
-                            value={r.error_rate}
-                            low={r.ci_low}
-                            high={r.ci_high}
-                            max={max}
-                          />
-                          <span className="num whitespace-nowrap text-xs text-muted">
-                            {pct(r.ci_low)} to {pct(r.ci_high)}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="num px-3 py-3 text-muted">{r.n}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <EvaluationTable rows={run.rows} />
             <p className="border-t border-border px-3 py-2 text-xs text-muted">{run.metric}</p>
           </Panel>
 
