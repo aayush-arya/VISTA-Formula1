@@ -57,7 +57,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("library lists races and labels demo data", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/library");
   await expect(page.getByRole("heading", { name: "Race Library" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Demo Grand Prix (synthetic)" })).toBeVisible();
   await expect(
@@ -66,7 +66,7 @@ test("library lists races and labels demo data", async ({ page }) => {
 });
 
 test("opening a race shows the timing tower and keyboard lap scrubbing", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/library");
   await page.getByRole("link", { name: /Open replay/ }).click();
   await expect(page.getByRole("rowheader", { name: "ALP" })).toBeVisible();
   const slider = page.getByRole("slider");
@@ -75,8 +75,16 @@ test("opening a race shows the timing tower and keyboard lap scrubbing", async (
   await expect(slider).toHaveValue("6");
 });
 
+test("home shows the hero and the replay shortcut opens the first race", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /See the race/ })).toBeVisible();
+  await page.getByRole("link", { name: "Enter race replay" }).first().click();
+  await expect(page).toHaveURL(/\/races\/2099_Demo_Grand_Prix/);
+  await expect(page.getByRole("rowheader", { name: "ALP" })).toBeVisible();
+});
+
 for (const theme of ["dark", "light"]) {
-  for (const path of ["/", `/races/${RACE.id}`, "/evaluation", "/data"]) {
+  for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/data"]) {
     test(`no axe violations on ${path} in ${theme} theme`, async ({ page }) => {
       await page.goto(path);
       await page.evaluate((th) => (document.documentElement.dataset.theme = th), theme);
