@@ -7,7 +7,7 @@ from typing import Protocol
 
 import pandas as pd
 
-from vista_api.schemas import ClipSummary, OverlayClip, RaceSummary
+from vista_api.schemas import ClipSummary, EvalRun, OverlayClip, RaceSummary
 
 
 class NotFoundError(LookupError):
@@ -20,6 +20,7 @@ class Repository(Protocol):
     def list_races(self) -> list[RaceSummary]: ...
     def get_laps(self, race_id: str) -> pd.DataFrame: ...
     def get_overlay(self, clip_id: str) -> OverlayClip: ...
+    def list_eval_runs(self) -> list[EvalRun]: ...
 
 
 class DemoRepository:
@@ -46,6 +47,10 @@ class DemoRepository:
         if not path.exists():
             raise NotFoundError(f"unknown clip {clip_id!r}")
         return OverlayClip(**json.loads(path.read_text(encoding="utf-8")))
+
+    def list_eval_runs(self) -> list[EvalRun]:
+        return [EvalRun(**json.loads(f.read_text(encoding="utf-8")))
+                for f in sorted((self.root / "eval").glob("*.json"))]
 
 
 class LocalRepository:
@@ -75,6 +80,9 @@ class LocalRepository:
 
     def get_overlay(self, clip_id: str) -> OverlayClip:
         raise NotFoundError(f"no overlay for clip {clip_id!r} (perception arrives in a later phase)")
+
+    def list_eval_runs(self) -> list[EvalRun]:
+        return []  # the evaluation harness (and its saved runs) arrives in a later phase
 
 
 __all__ = ["ClipSummary", "DemoRepository", "LocalRepository", "NotFoundError", "Repository"]

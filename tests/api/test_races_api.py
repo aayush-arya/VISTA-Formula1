@@ -79,3 +79,33 @@ def test_local_repository_reads_parquet(tmp_path):
     race = repo.list_races()[0]
     assert race.id == "2023_Test_Grand_Prix" and race.is_demo is False and race.drivers == 2
     assert len(repo.get_laps(race.id)) == 4
+
+
+def test_data_sources_registry_states_footage_is_never_redistributed(client):
+    sources = {s["id"]: s for s in client.get("/data/sources").json()}
+    assert {"openf1", "jolpica", "fastf1", "fia", "footage", "demo"} <= set(sources)
+    assert sources["footage"]["redistribution"] == "never"
+    assert sources["demo"]["redistribution"] == "yes"
+    assert all(s["licence"] and s["access"] for s in sources.values())
+
+
+def test_models_registry_has_baseline_numbers_and_planned_models_without_metrics(client):
+    models = {m["id"]: m for m in client.get("/models").json()}
+    baseline = models["tyre-baseline"]
+    assert baseline["status"] == "baseline" and baseline["evidence"] == "EXP-005"
+    assert {m["label"] for m in baseline["metrics"]} == {"Constant", "Linear", "Gradient boosting"}
+    planned = [m for m in models.values() if m["status"] == "planned"]
+    assert planned and all(m["metrics"] == [] for m in planned)
+
+
+def test_eval_runs_in_demo_mode_is_one_labelled_synthetic_run(client):
+    runs = client.get("/eval/runs").json()
+    assert len(runs) == 1 and runs[0]["is_demo"] is True
+    assert "SYNTHETIC" in runs[0]["title"]
+    for row in runs[0]["rows"]:
+        assert row["ci_low"] <= row["error_rate"] <= row["ci_high"]
+    assert abs(sum(e["share"] for e in runs[0]["error_analysis"]) - 1.0) < 0.01
+
+
+def test_eval_runs_is_empty_for_local_data(tmp_path):
+    assert LocalRepository(tmp_path).list_eval_runs() == []

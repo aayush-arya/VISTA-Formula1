@@ -4,6 +4,43 @@
  */
 
 export interface paths {
+    "/data/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Data Sources */
+        get: operations["data_sources_data_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/eval/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eval Runs
+         * @description Saved evaluation runs. In demo mode this is one SYNTHETIC run; real runs arrive with the harness.
+         */
+        get: operations["eval_runs_eval_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -13,6 +50,23 @@ export interface paths {
         };
         /** Health */
         get: operations["health_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["models_models_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -126,6 +180,31 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** DataSource */
+        DataSource: {
+            /** Access */
+            access: string;
+            /** Id */
+            id: string;
+            /** Licence */
+            licence: string;
+            /** Name */
+            name: string;
+            /** Provides */
+            provides: string;
+            /**
+             * Redistribution
+             * @description 'never', 'derived_only' or 'yes'
+             */
+            redistribution: string;
+            /** Redistribution Note */
+            redistribution_note: string;
+            /**
+             * Status
+             * @description 'in_use', 'optional' or 'planned'
+             */
+            status: string;
+        };
         /** DriverStateOut */
         DriverStateOut: {
             /** Compound */
@@ -151,6 +230,61 @@ export interface components {
             position: number;
             /** Tyre Life */
             tyre_life: number | null;
+        };
+        /** ErrorShare */
+        ErrorShare: {
+            /** Category */
+            category: string;
+            /** Share */
+            share: number;
+        };
+        /** EvalRow */
+        EvalRow: {
+            /** Ci High */
+            ci_high: number;
+            /** Ci Low */
+            ci_low: number;
+            /**
+             * Config
+             * @description Ablation configuration letter, A to E
+             */
+            config: string;
+            /** Error Rate */
+            error_rate: number;
+            /** N */
+            n: number;
+            /** System */
+            system: string;
+        };
+        /** EvalRun */
+        EvalRun: {
+            /** Error Analysis */
+            error_analysis: components["schemas"]["ErrorShare"][];
+            /** Failures */
+            failures: components["schemas"]["FailureCase"][];
+            /** Id */
+            id: string;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Metric */
+            metric: string;
+            /** N Questions */
+            n_questions: number;
+            /** Note */
+            note: string;
+            /** Rows */
+            rows: components["schemas"]["EvalRow"][];
+            /** Title */
+            title: string;
+        };
+        /** FailureCase */
+        FailureCase: {
+            /** Detail */
+            detail: string;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -192,6 +326,47 @@ export interface components {
             track_status: string | null;
             /** Tyre Life */
             tyre_life: number | null;
+        };
+        /** ModelCard */
+        ModelCard: {
+            /**
+             * Card
+             * @description Path of the model card document, or empty
+             */
+            card: string;
+            /**
+             * Evidence
+             * @description Experiment log entry the numbers come from, or empty
+             */
+            evidence: string;
+            /** Family */
+            family: string;
+            /** Id */
+            id: string;
+            /** Limitation */
+            limitation: string;
+            /** Method */
+            method: string;
+            /** Metric Name */
+            metric_name: string;
+            /** Metrics */
+            metrics: components["schemas"]["ModelMetric"][];
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @description 'baseline' or 'planned'
+             */
+            status: string;
+        };
+        /** ModelMetric */
+        ModelMetric: {
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
         };
         /** OverlayBox */
         OverlayBox: {
@@ -291,6 +466,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    data_sources_data_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSource"][];
+                };
+            };
+        };
+    };
+    eval_runs_eval_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRun"][];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -307,6 +522,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    models_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCard"][];
                 };
             };
         };

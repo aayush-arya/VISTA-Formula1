@@ -14,6 +14,7 @@ class Settings:
     demo_dir: Path
     laps_dir: Path
     footage_dir: Path  # git-ignored; real footage is only ever read from here
+    configs_dir: Path = ROOT / "configs"  # data source and model registries
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -25,4 +26,5 @@ class Settings:
             demo_dir=Path(os.environ.get("VISTA_DEMO_DIR", ROOT / "demo_bundle")),
             laps_dir=Path(os.environ.get("VISTA_LAPS_DIR", ROOT / "data" / "processed" / "laps")),
             footage_dir=Path(os.environ.get("VISTA_FOOTAGE_DIR", ROOT / "footage")),
+            configs_dir=Path(os.environ.get("VISTA_CONFIGS_DIR", ROOT / "configs")),
         )

@@ -85,3 +85,65 @@ class OverlayClip(BaseModel):
     is_demo: bool
     note: str
     frames: list[OverlayFrame]
+
+
+class DataSource(BaseModel):
+    id: str
+    name: str
+    provides: str
+    access: str
+    licence: str
+    redistribution: str = Field(description="'never', 'derived_only' or 'yes'")
+    redistribution_note: str
+    status: str = Field(description="'in_use', 'optional' or 'planned'")
+
+
+class ModelMetric(BaseModel):
+    label: str
+    value: float
+    unit: str
+
+
+class ModelCard(BaseModel):
+    id: str
+    name: str
+    family: str
+    status: str = Field(description="'baseline' or 'planned'")
+    method: str
+    metric_name: str
+    metrics: list[ModelMetric]
+    evidence: str = Field(description="Experiment log entry the numbers come from, or empty")
+    limitation: str
+    card: str = Field(description="Path of the model card document, or empty")
+
+
+class EvalRow(BaseModel):
+    config: str = Field(description="Ablation configuration letter, A to E")
+    system: str
+    error_rate: float
+    ci_low: float
+    ci_high: float
+    n: int
+
+
+class ErrorShare(BaseModel):
+    category: str
+    share: float
+
+
+class FailureCase(BaseModel):
+    id: str
+    title: str
+    detail: str
+
+
+class EvalRun(BaseModel):
+    id: str
+    title: str
+    is_demo: bool
+    note: str
+    n_questions: int
+    metric: str
+    rows: list[EvalRow]
+    error_analysis: list[ErrorShare]
+    failures: list[FailureCase]

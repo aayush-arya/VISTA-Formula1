@@ -5,13 +5,15 @@ from fastapi import Depends, FastAPI
 import vista
 from vista_api.deps import get_repo, get_settings
 from vista_api.repository import Repository
-from vista_api.routers import races, video
+from vista_api.routers import catalog, evaluation, races, video
 from vista_api.schemas import Health
 from vista_api.settings import Settings
 
 app = FastAPI(title="VISTA API", version=vista.__version__)
 app.include_router(races.router)
 app.include_router(video.router)
+app.include_router(catalog.router)
+app.include_router(evaluation.router)
 
 
 @app.get("/health", response_model=Health, tags=["meta"])

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "tyre-baseline",
+    "name": "Tyre lap-time baseline",
+    "family": "pace",
+    "status": "baseline",
+    "method": "Constant, linear regression and gradient boosting; leave-one-race-out.",
+    "metric_name": "Mean absolute error over held-out development races (5 races)",
+    "metrics": [
+      {"label": "Constant", "value": 1.005, "unit": "s"},
+      {"label": "Linear", "value": 0.851, "unit": "s"},
+      {"label": "Gradient boosting", "value": 0.870, "unit": "s"}
+    ],
+    "evidence": "EXP-005",
+    "limitation": "Tyre age alone does not beat the constant. The gain comes from race progress, so this is not a degradation estimate. The held-out race has not been evaluated.",
+    "card": "docs/model_cards/tyre_baseline.md"
+  },
+  {
+    "id": "pit-undercut",
+    "name": "Pit and undercut outcome",
+    "family": "strategy",
+    "status": "planned",
+    "method": "Not built yet.",
+    "metric_name": "",
+    "metrics": [],
+    "evidence": "",
+    "limitation": "No model exists, so the copilot cannot call it yet.",
+    "card": ""
+  },
+  {
+    "id": "safety-car",
+    "name": "Safety car probability",
+    "family": "hazard",
+    "status": "planned",
+    "method": "Not built yet.",
+    "metric_name": "",
+    "metrics": [],
+    "evidence": "",
+    "limitation": "No model exists. Track status in the lap tables is a heuristic.",
+    "card": ""
+  },
+  {
+    "id": "overtake",
+    "name": "Overtake likelihood",
+    "family": "racecraft",
+    "status": "planned",
+    "method": "Not built yet.",
+    "metric_name": "",
+    "metrics": [],
+    "evidence": "",
+    "limitation": "No model exists.",
+    "card": ""
+  }
+]

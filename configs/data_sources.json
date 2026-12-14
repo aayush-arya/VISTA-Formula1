@@ -1,0 +1,62 @@
+[
+  {
+    "id": "openf1",
+    "name": "OpenF1",
+    "provides": "Laps, stints, pit stops, race control and weather. The default source.",
+    "access": "Public API. Historical data from 2023 needs no login (docs read 2026-12-11).",
+    "licence": "Unofficial project, not affiliated with the F1 companies. No data licence or rate limit is stated, so requests are throttled to 1 per second. Terms to be re-checked before publishing derived data.",
+    "redistribution": "derived_only",
+    "redistribution_note": "Derived tables only. The raw API cache is git-ignored.",
+    "status": "in_use"
+  },
+  {
+    "id": "jolpica",
+    "name": "Jolpica-F1",
+    "provides": "Official race results, used to cross-check lap tables.",
+    "access": "Public API. Limits: 4 requests per second burst, 500 per hour sustained (docs read 2026-12-12; stated to decrease).",
+    "licence": "Free for non-commercial use. Data under CC BY-NC-SA 4.0: attribution and share-alike apply to redistributed data. Volunteer-run, no uptime or accuracy guarantee.",
+    "redistribution": "derived_only",
+    "redistribution_note": "Derived tables only, with attribution. The raw cache is git-ignored.",
+    "status": "in_use"
+  },
+  {
+    "id": "fastf1",
+    "name": "FastF1 (optional)",
+    "provides": "Laps, tyres, weather and telemetry.",
+    "access": "Python library. Loading a 2023 race without credentials failed when checked on 2026-12-12 with FastF1 3.10.0, so it needs an F1 account login. Opt-in only.",
+    "licence": "Check current terms before use.",
+    "redistribution": "derived_only",
+    "redistribution_note": "Derived tables only.",
+    "status": "optional"
+  },
+  {
+    "id": "fia",
+    "name": "FIA regulations",
+    "provides": "Rule text for retrieval and citation.",
+    "access": "Public PDFs. Not used yet.",
+    "licence": "FIA terms, to be confirmed before the text is indexed.",
+    "redistribution": "never",
+    "redistribution_note": "Not redistributed. Answers cite article numbers only.",
+    "status": "planned"
+  },
+  {
+    "id": "footage",
+    "name": "Race video",
+    "provides": "Frames for detection and tracking.",
+    "access": "Local only, from a git-ignored folder. Not used yet.",
+    "licence": "Owned by the rights holder. Confirmation from the project supervisor that research use is permitted is still outstanding.",
+    "redistribution": "never",
+    "redistribution_note": "Never committed, stored in the repository or shared.",
+    "status": "planned"
+  },
+  {
+    "id": "demo",
+    "name": "Synthetic demo bundle",
+    "provides": "A fictional race, drivers, lap times and overlay clip so the UI runs without any data or footage.",
+    "access": "Generated in this repository by a seeded script.",
+    "licence": "Project-owned. Fictional, not real Formula 1 data.",
+    "redistribution": "yes",
+    "redistribution_note": "Committed to the repository.",
+    "status": "in_use"
+  }
+]

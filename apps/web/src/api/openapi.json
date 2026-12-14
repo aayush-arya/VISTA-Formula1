@@ -34,6 +34,56 @@
         "title": "ClipSummary",
         "type": "object"
       },
+      "DataSource": {
+        "properties": {
+          "access": {
+            "title": "Access",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "licence": {
+            "title": "Licence",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provides": {
+            "title": "Provides",
+            "type": "string"
+          },
+          "redistribution": {
+            "description": "'never', 'derived_only' or 'yes'",
+            "title": "Redistribution",
+            "type": "string"
+          },
+          "redistribution_note": {
+            "title": "Redistribution Note",
+            "type": "string"
+          },
+          "status": {
+            "description": "'in_use', 'optional' or 'planned'",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "provides",
+          "access",
+          "licence",
+          "redistribution",
+          "redistribution_note",
+          "status"
+        ],
+        "title": "DataSource",
+        "type": "object"
+      },
       "DriverStateOut": {
         "properties": {
           "compound": {
@@ -133,6 +183,148 @@
           "estimated"
         ],
         "title": "DriverStateOut",
+        "type": "object"
+      },
+      "ErrorShare": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "category",
+          "share"
+        ],
+        "title": "ErrorShare",
+        "type": "object"
+      },
+      "EvalRow": {
+        "properties": {
+          "ci_high": {
+            "title": "Ci High",
+            "type": "number"
+          },
+          "ci_low": {
+            "title": "Ci Low",
+            "type": "number"
+          },
+          "config": {
+            "description": "Ablation configuration letter, A to E",
+            "title": "Config",
+            "type": "string"
+          },
+          "error_rate": {
+            "title": "Error Rate",
+            "type": "number"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config",
+          "system",
+          "error_rate",
+          "ci_low",
+          "ci_high",
+          "n"
+        ],
+        "title": "EvalRow",
+        "type": "object"
+      },
+      "EvalRun": {
+        "properties": {
+          "error_analysis": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorShare"
+            },
+            "title": "Error Analysis",
+            "type": "array"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/FailureCase"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "n_questions": {
+            "title": "N Questions",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/EvalRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "is_demo",
+          "note",
+          "n_questions",
+          "metric",
+          "rows",
+          "error_analysis",
+          "failures"
+        ],
+        "title": "EvalRun",
+        "type": "object"
+      },
+      "FailureCase": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "detail"
+        ],
+        "title": "FailureCase",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -259,6 +451,93 @@
           "track_status"
         ],
         "title": "LapOut",
+        "type": "object"
+      },
+      "ModelCard": {
+        "properties": {
+          "card": {
+            "description": "Path of the model card document, or empty",
+            "title": "Card",
+            "type": "string"
+          },
+          "evidence": {
+            "description": "Experiment log entry the numbers come from, or empty",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "limitation": {
+            "title": "Limitation",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "metric_name": {
+            "title": "Metric Name",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/ModelMetric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "description": "'baseline' or 'planned'",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "family",
+          "status",
+          "method",
+          "metric_name",
+          "metrics",
+          "evidence",
+          "limitation",
+          "card"
+        ],
+        "title": "ModelCard",
+        "type": "object"
+      },
+      "ModelMetric": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "unit"
+        ],
+        "title": "ModelMetric",
         "type": "object"
       },
       "OverlayBox": {
@@ -520,6 +799,57 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/data/sources": {
+      "get": {
+        "operationId": "data_sources_data_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DataSource"
+                  },
+                  "title": "Response Data Sources Data Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Data Sources",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/eval/runs": {
+      "get": {
+        "description": "Saved evaluation runs. In demo mode this is one SYNTHETIC run; real runs arrive with the harness.",
+        "operationId": "eval_runs_eval_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvalRun"
+                  },
+                  "title": "Response Eval Runs Eval Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Eval Runs",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -538,6 +868,31 @@
         "summary": "Health",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/models": {
+      "get": {
+        "operationId": "models_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModelCard"
+                  },
+                  "title": "Response Models Models Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Models",
+        "tags": [
+          "catalog"
         ]
       }
     },
