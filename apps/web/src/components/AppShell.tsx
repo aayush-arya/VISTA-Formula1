@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { t } from "../i18n";
 import type { StringKey } from "../i18n/en";
 import { useHealth } from "../api/hooks";
+import { AmbientBackground } from "./AmbientBackground";
 import { DemoTag } from "./DemoTag";
 import { Icon, type IconName } from "./Icon";
 import { VistaLogo } from "./VistaLogo";
@@ -30,6 +31,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[68px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]">
+      <AmbientBackground />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-2"

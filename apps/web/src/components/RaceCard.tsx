@@ -30,7 +30,7 @@ type Props = { race: Race; index: number; selected: boolean; onSelect: () => voi
 export function RaceCard({ race, index, selected, onSelect }: Props) {
   return (
     <article
-      className={`overflow-hidden rounded-lg border bg-surface transition-colors ${
+      className={`overflow-hidden rounded-lg border glass ${
         selected ? "border-info" : "border-border hover:border-info/60"
       }`}
     >

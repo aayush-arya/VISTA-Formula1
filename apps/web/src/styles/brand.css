@@ -247,3 +247,155 @@
     height: 230px;
   }
 }
+
+/* Translucent carbon-glass surface used by panels and cards. */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    145deg,
+    rgba(19, 21, 25, 0.72),
+    rgba(7, 8, 10, 0.56) 68%,
+    rgba(5, 6, 7, 0.48)
+  );
+  backdrop-filter: blur(14px) saturate(118%);
+  -webkit-backdrop-filter: blur(14px) saturate(118%);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.04);
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+.glass:hover {
+  border-color: rgba(255, 119, 38, 0.38);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.055),
+    0 14px 42px rgba(0, 0, 0, 0.3),
+    0 0 26px rgba(255, 77, 0, 0.09);
+}
+
+/* Faint circuit behind the content. Decorative only: aria-hidden, no pointer events. */
+.race-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.5;
+}
+@media (min-width: 768px) {
+  .race-background {
+    left: 68px;
+  }
+}
+@media (min-width: 1024px) {
+  .race-background {
+    left: 220px;
+  }
+}
+.ambient-circuit {
+  position: absolute;
+  width: min(88vw, 1280px);
+  height: min(82vh, 820px);
+  right: -12%;
+  top: 2%;
+  transform: rotate(-3deg);
+  opacity: 0.5;
+}
+.ambient-circuit path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.circuit-halo {
+  stroke: color-mix(in srgb, var(--color-text) 4%, transparent);
+  stroke-width: 28;
+  filter: blur(8px);
+}
+.circuit-core {
+  stroke: color-mix(in srgb, var(--color-text) 10%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 1.4 2.2;
+}
+.circuit-runner {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1.2 98.8;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--color-accent) 75%, transparent));
+  animation: circuit-lap 9s linear infinite;
+}
+.circuit-runner.runner-two {
+  stroke: var(--color-info);
+  stroke-width: 1.5;
+  stroke-dasharray: 0.8 99.2;
+  animation-duration: 13s;
+  animation-delay: -4s;
+  opacity: 0.72;
+}
+.speed-streams {
+  position: absolute;
+  inset: 0;
+  transform: skewX(-22deg);
+  overflow: hidden;
+  opacity: 0.3;
+}
+.speed-streams i {
+  position: absolute;
+  display: block;
+  height: 1px;
+  width: 180px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-text) 22%, transparent),
+    transparent
+  );
+  animation: speed-pass 7s ease-in-out infinite;
+}
+.speed-streams i:nth-child(1) {
+  top: 18%;
+  animation-delay: -1s;
+}
+.speed-streams i:nth-child(2) {
+  top: 38%;
+  width: 280px;
+  animation-delay: -5s;
+  animation-duration: 10s;
+}
+.speed-streams i:nth-child(3) {
+  top: 67%;
+  width: 120px;
+  animation-delay: -2.5s;
+  animation-duration: 8s;
+}
+.speed-streams i:nth-child(4) {
+  top: 84%;
+  width: 340px;
+  animation-delay: -7s;
+  animation-duration: 12s;
+}
+@keyframes circuit-lap {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes speed-pass {
+  0%,
+  18% {
+    transform: translateX(-30vw);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  65%,
+  100% {
+    transform: translateX(100vw);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circuit-runner,
+  .speed-streams {
+    display: none;
+  }
+}
