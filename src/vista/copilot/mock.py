@@ -78,9 +78,8 @@ class RuleBasedMockProvider:
                 chunks = data["chunks"]
                 if not chunks:
                     parts.append("No matching regulation text was found.")
-                for c in chunks[:2]:
-                    label = " (synthetic example text)" if c["synthetic"] else ""
-                    parts.append(f"{c['title']}{label}: {c['text']} [rule:{c['id']}]")
+                for c in chunks[:1]:  # cite only the top-ranked clause; k>1 may include weak matches
+                    parts.append(f"Per {c['title']}: {c['text']} [rule:{c['id']}]")
         return " ".join(parts) or "I do not have a tool that can answer that."
 
     @staticmethod

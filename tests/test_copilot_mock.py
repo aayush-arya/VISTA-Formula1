@@ -51,12 +51,12 @@ def test_tyre_question_adds_the_prediction_with_its_caveat(tools):
         "get_race_state", "predict_degradation"]
 
 
-def test_rules_question_cites_a_retrieved_chunk_and_labels_it_synthetic(tools):
+def test_rules_question_cites_only_the_top_retrieved_chunk(tools):
     _, events, done = ask(tools, "Can cars overtake behind the safety car?")
     assert done.stop_reason == "answer"
-    assert "[rule:2099:D5.2]" in done.answer and "synthetic example text" in done.answer
+    assert "[rule:2099:D5.2]" in done.answer and done.answer.count("[rule:") == 1
     cites = [e for e in events if isinstance(e, CitationEvent)]
-    assert {c.id for c in cites} >= {"2099:D5.2"} and all(c.synthetic for c in cites)
+    assert [c.id for c in cites] == ["2099:D5.2"] and all(c.synthetic for c in cites)
 
 
 def test_bad_context_abstains_and_explains_why_instead_of_inventing(tools):
