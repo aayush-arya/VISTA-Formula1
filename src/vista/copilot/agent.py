@@ -141,6 +141,7 @@ class CopilotAgent:
         messages = [Message("system", SYSTEM_PROMPT), Message("user", user_text)]
         results: list[dict[str, Any]] = []  # data of every successful tool call, plus errors
         evidence_calls = repairs = 0
+        errors: list[str] = []
         draft = ""
         stop: Literal["answer", "abstained", "iteration_cap"] = "iteration_cap"
         violations: list[Violation] = []
@@ -169,6 +170,7 @@ class CopilotAgent:
                         results.append(event.data)
                     elif event.error:
                         results.append({"error": event.error})
+                        errors.append(f"{event.name}: {event.error}")
                     payload = {"ok": event.ok, "data": event.data, "error": event.error}
                     messages.append(Message(
                         "tool", json.dumps(payload, sort_keys=True),
@@ -193,10 +195,10 @@ class CopilotAgent:
             break
 
         if stop == "iteration_cap":
-            answer = abstain([], evidence_calls) + " (iteration limit reached)"
+            answer = abstain([], evidence_calls, errors) + " (iteration limit reached)"
             stop_reason: Literal["answer", "abstained", "iteration_cap"] = "iteration_cap"
         elif should_abstain(violations, evidence_calls, self.config.require_evidence):
-            answer, stop_reason = abstain(violations, evidence_calls), "abstained"
+            answer, stop_reason = abstain(violations, evidence_calls, errors), "abstained"
         else:
             answer, stop_reason = draft, "answer"
 

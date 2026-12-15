@@ -13,10 +13,16 @@ def should_abstain(violations: Sequence[Violation], evidence_calls: int, require
     return bool(violations) or (require_evidence and evidence_calls == 0)
 
 
-def abstain(violations: Sequence[Violation], evidence_calls: int) -> str:
-    """The abstention text. It never repeats unsupported numbers as if they were facts."""
+def abstain(
+    violations: Sequence[Violation], evidence_calls: int, errors: Sequence[str] = ()
+) -> str:
+    """The abstention text. It never repeats unsupported numbers as if they were facts.
+
+    `errors` are tool failure messages; they are shown because they explain why nothing was found.
+    """
     if evidence_calls == 0:
-        return f"{ABSTENTION_PREFIX} No data or rules were retrieved to support an answer."
+        why = f" Tool errors: {'; '.join(errors)}." if errors else ""
+        return f"{ABSTENTION_PREFIX} No data or rules were retrieved to support an answer.{why}"
     kinds = sorted({v.kind for v in violations})
     detail = " and ".join(f"{k}s" for k in kinds) if kinds else "claims"
     return (

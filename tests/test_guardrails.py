@@ -64,3 +64,5 @@ def test_abstention_policy_and_text():
     text = abstain(bad, evidence_calls=1)
     assert text.startswith(ABSTENTION_PREFIX) and "9.9" not in text and "numbers" in text
     assert "No data or rules" in abstain([], evidence_calls=0)
+    assert "Tool errors: get_race_state: boom." in abstain(
+        [], evidence_calls=0, errors=["get_race_state: boom"])
