@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useRaceState, useRaces } from "../api/hooks";
-import { CopilotPlaceholder } from "../components/CopilotPlaceholder";
+import { ChatPanel } from "../components/ChatPanel";
 import { FlagPill } from "../components/FlagPill";
 import { LapScrubber } from "../components/LapScrubber";
 import { MetricsStrip } from "../components/MetricsStrip";
@@ -108,7 +108,7 @@ export function Replay() {
             />
           )}
         </div>
-        <CopilotPlaceholder />
+        <ChatPanel raceId={raceId} lap={lap} driver={focusCode} />
       </div>
     </section>
   );
