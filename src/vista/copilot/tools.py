@@ -1,0 +1,199 @@
+"""Typed tools the copilot may call. Inputs are validated; failures come back as data.
+
+Every number a tool returns is rounded here, once, so the number guardrail can compare an answer
+against exactly what the model was shown.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+import pandas as pd
+from pydantic import BaseModel, Field, ValidationError
+
+from vista.copilot.rules import RuleIndex
+from vista.copilot.types import ToolResult, ToolSpec
+from vista.data.race_state import compute_state
+from vista.models.degradation import FittedDegradation
+
+
+class Tools(Protocol):
+    def specs(self) -> list[ToolSpec]: ...
+    def call(self, name: str, arguments: dict[str, Any]) -> ToolResult: ...
+
+
+class ToolError(Exception):
+    """An expected failure (unknown race, no model loaded). Reported to the model as data."""
+
+
+@dataclass
+class ToolContext:
+    laps_for: Callable[[str], pd.DataFrame]  # raises LookupError for an unknown race
+    degradation: FittedDegradation | None = None
+    rules: RuleIndex | None = None
+    is_demo: bool = True
+
+
+class GetRaceStateInput(BaseModel):
+    race_id: str = Field(description="Race identifier, for example 2023_Italian_Grand_Prix")
+    lap: int = Field(ge=1, description="Lap number; the state is after this lap is completed")
+    driver: str | None = Field(default=None, description="Optional driver code to focus on")
+
+
+class PredictDegradationInput(BaseModel):
+    race_id: str
+    driver: str = Field(description="Driver code")
+    lap: int = Field(ge=1, description="Lap at which the driver's current tyre is read")
+    laps_ahead: int = Field(default=0, ge=0, le=20, description="Predict this many laps later")
+
+
+class SearchRulesInput(BaseModel):
+    query: str = Field(min_length=2, description="What to look up in the regulations")
+    season: int | None = Field(default=None, description="Restrict to one season")
+    k: int = Field(default=3, ge=1, le=8)
+
+
+def _r(value: float | None, digits: int = 3) -> float | None:
+    return None if value is None else round(float(value), digits)
+
+
+def _laps(ctx: ToolContext, race_id: str) -> pd.DataFrame:
+    try:
+        return ctx.laps_for(race_id)
+    except LookupError as exc:
+        raise ToolError(f"unknown race {race_id!r}") from exc
+
+
+def _get_race_state(ctx: ToolContext, args: GetRaceStateInput) -> dict[str, Any]:
+    laps = _laps(ctx, args.race_id)
+    try:
+        state = compute_state(laps, args.lap)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    drivers = [
+        {
+            "position": d.position, "driver": d.driver,
+            "gap_to_leader_s": _r(d.gap_to_leader_s), "gap_to_ahead_s": _r(d.gap_to_ahead_s),
+            "last_lap_s": _r(d.last_lap_s), "compound": d.compound, "tyre_life": d.tyre_life,
+            "pit_stops": d.pit_stops, "estimated": d.estimated,
+        }
+        for d in state.drivers
+    ]
+    out: dict[str, Any] = {
+        "race_id": args.race_id, "lap": state.lap, "flag": state.flag,
+        "is_demo": ctx.is_demo, "drivers": drivers,
+    }
+    if args.driver is not None:
+        focus = next((d for d in drivers if d["driver"] == args.driver), None)
+        if focus is None:
+            raise ToolError(f"driver {args.driver!r} is not running at lap {args.lap}")
+        out["focus"] = focus
+    return out
+
+
+def _predict_degradation(ctx: ToolContext, args: PredictDegradationInput) -> dict[str, Any]:
+    if ctx.degradation is None:
+        raise ToolError("no degradation model is loaded")
+    laps = _laps(ctx, args.race_id)
+    try:
+        state = compute_state(laps, args.lap)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    row = next((d for d in state.drivers if d.driver == args.driver), None)
+    if row is None:
+        raise ToolError(f"driver {args.driver!r} is not running at lap {args.lap}")
+    if row.compound is None or row.tyre_life is None:
+        raise ToolError("tyre compound or age is unknown for this driver at this lap")
+    total = int(laps["LapNumber"].max())
+    target_lap = args.lap + args.laps_ahead
+    delta = ctx.degradation.predict_delta_s(
+        tyre_life=row.tyre_life + args.laps_ahead,
+        race_progress=min(target_lap, total) / total,
+        compound=row.compound,
+    )
+    return {
+        "race_id": args.race_id, "driver": args.driver, "lap": args.lap,
+        "laps_ahead": args.laps_ahead, "compound": row.compound,
+        "tyre_life_at_prediction": row.tyre_life + args.laps_ahead,
+        "predicted_delta_s": _r(delta),
+        "meaning": "predicted lap time minus the race's reference pace, in seconds",
+        "model": "development baseline, linear regression",
+        "trained_on": ctx.degradation.trained_on,
+        "n_training_laps": ctx.degradation.n_training_laps,
+        "is_demo": ctx.is_demo,
+        "caveat": "Development baseline, not a validated tyre degradation rate.",
+    }
+
+
+def _search_rules(ctx: ToolContext, args: SearchRulesInput) -> dict[str, Any]:
+    if ctx.rules is None:
+        raise ToolError("no regulations are loaded")
+    hits = ctx.rules.search(args.query, season=args.season, k=args.k)
+    return {
+        "query": args.query,
+        "chunks": [
+            {"id": h.chunk.id, "season": h.chunk.season, "article": h.chunk.article,
+             "title": h.chunk.title, "text": h.chunk.text, "synthetic": h.chunk.synthetic,
+             "score": _r(h.score, 4)}
+            for h in hits
+        ],
+    }
+
+
+@dataclass(frozen=True)
+class _Registered:
+    spec: ToolSpec
+    model: type[BaseModel]
+    fn: Callable[[Any], dict[str, Any]]
+
+
+class ToolRegistry:
+    def __init__(self) -> None:
+        self._tools: dict[str, _Registered] = {}
+
+    def register(
+        self, name: str, description: str, model: type[BaseModel], fn: Callable[[Any], dict[str, Any]]
+    ) -> None:
+        spec = ToolSpec(name=name, description=description, parameters=model.model_json_schema())
+        self._tools[name] = _Registered(spec, model, fn)
+
+    def specs(self) -> list[ToolSpec]:
+        return [t.spec for t in self._tools.values()]
+
+    def call(self, name: str, arguments: dict[str, Any]) -> ToolResult:
+        tool = self._tools.get(name)
+        if tool is None:
+            return ToolResult(ok=False, error=f"unknown tool {name!r}")
+        try:
+            parsed = tool.model.model_validate(arguments)
+        except ValidationError as exc:
+            msg = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+            return ToolResult(ok=False, error=f"invalid arguments: {msg}")
+        try:
+            return ToolResult(ok=True, data=tool.fn(parsed))
+        except ToolError as exc:
+            return ToolResult(ok=False, error=str(exc))
+
+
+def build_registry(ctx: ToolContext, *, rules: bool = True, predictions: bool = True) -> ToolRegistry:
+    """The standard tool set. The flags let the ablation configurations switch tools off."""
+    reg = ToolRegistry()
+    reg.register(
+        "get_race_state",
+        "Positions, gaps, tyres and flag state for every running driver after a given lap.",
+        GetRaceStateInput, lambda a: _get_race_state(ctx, a),
+    )
+    if predictions:
+        reg.register(
+            "predict_degradation",
+            "Predicted lap-time delta in seconds for a driver's current tyre, now or some laps ahead.",
+            PredictDegradationInput, lambda a: _predict_degradation(ctx, a),
+        )
+    if rules:
+        reg.register(
+            "search_rules",
+            "Search the regulations. Returns chunks with ids that an answer must cite as [rule:ID].",
+            SearchRulesInput, lambda a: _search_rules(ctx, a),
+        )
+    return reg
