@@ -1,6 +1,8 @@
 """Pydantic response models. These define the OpenAPI contract the web client is generated from."""
 from __future__ import annotations
 
+from typing import Annotated, Any, Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -147,3 +149,66 @@ class EvalRun(BaseModel):
     rows: list[EvalRow]
     error_analysis: list[ErrorShare]
     failures: list[FailureCase]
+
+
+class ChatRequest(BaseModel):
+    race_id: str
+    lap: int = Field(ge=1)
+    driver: str | None = Field(default=None, description="Driver code to focus on")
+    question: str = Field(min_length=2, max_length=500)
+    provider: Literal["mock"] = Field(
+        default="mock", description="'mock' is a rule-based stand-in, not a language model"
+    )
+
+
+class TokenEventOut(BaseModel):
+    type: Literal["token"] = "token"
+    text: str
+
+
+class ToolCallEventOut(BaseModel):
+    type: Literal["tool_call"] = "tool_call"
+    id: str
+    name: str
+    arguments: dict[str, Any]
+
+
+class ToolResultEventOut(BaseModel):
+    type: Literal["tool_result"] = "tool_result"
+    id: str
+    name: str
+    ok: bool
+    data: dict[str, Any]
+    error: str | None
+    latency_s: float
+
+
+class CitationEventOut(BaseModel):
+    type: Literal["citation"] = "citation"
+    id: str
+    article: str
+    title: str
+    text: str
+    synthetic: bool
+
+
+class ViolationOut(BaseModel):
+    kind: str
+    value: str
+    reason: str
+
+
+class DoneEventOut(BaseModel):
+    type: Literal["done"] = "done"
+    answer: str
+    stop_reason: Literal["answer", "abstained", "iteration_cap"]
+    violations: list[ViolationOut]
+    iterations: int
+    provider: str
+    is_mock: bool
+
+
+ChatEvent = Annotated[
+    TokenEventOut | ToolCallEventOut | ToolResultEventOut | CitationEventOut | DoneEventOut,
+    Field(discriminator="type"),
+]

@@ -15,6 +15,7 @@ class Settings:
     laps_dir: Path
     footage_dir: Path  # git-ignored; real footage is only ever read from here
     configs_dir: Path = ROOT / "configs"  # data source and model registries
+    regulations_dir: Path = ROOT / "data" / "regulations"  # git-ignored <season>.txt files
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -27,4 +28,5 @@ class Settings:
             laps_dir=Path(os.environ.get("VISTA_LAPS_DIR", ROOT / "data" / "processed" / "laps")),
             footage_dir=Path(os.environ.get("VISTA_FOOTAGE_DIR", ROOT / "footage")),
             configs_dir=Path(os.environ.get("VISTA_CONFIGS_DIR", ROOT / "configs")),
+            regulations_dir=Path(os.environ.get("VISTA_REGULATIONS_DIR", ROOT / "data" / "regulations")),
         )

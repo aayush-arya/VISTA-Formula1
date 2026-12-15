@@ -42,3 +42,6 @@ apps/web/src/api/schema.d.ts.tmp
 data/local/
 footage/
 reports/*.csv
+
+# regulation text is never committed
+data/regulations/

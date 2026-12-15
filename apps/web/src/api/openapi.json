@@ -1,6 +1,90 @@
 {
   "components": {
     "schemas": {
+      "ChatRequest": {
+        "properties": {
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Driver code to focus on",
+            "title": "Driver"
+          },
+          "lap": {
+            "minimum": 1.0,
+            "title": "Lap",
+            "type": "integer"
+          },
+          "provider": {
+            "const": "mock",
+            "default": "mock",
+            "description": "'mock' is a rule-based stand-in, not a language model",
+            "title": "Provider",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Question",
+            "type": "string"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "lap",
+          "question"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
+      "CitationEventOut": {
+        "properties": {
+          "article": {
+            "title": "Article",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "citation",
+            "default": "citation",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "article",
+          "title",
+          "text",
+          "synthetic"
+        ],
+        "title": "CitationEventOut",
+        "type": "object"
+      },
       "ClipSummary": {
         "properties": {
           "duration_s": {
@@ -82,6 +166,58 @@
           "status"
         ],
         "title": "DataSource",
+        "type": "object"
+      },
+      "DoneEventOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "is_mock": {
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "iterations": {
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "stop_reason": {
+            "enum": [
+              "answer",
+              "abstained",
+              "iteration_cap"
+            ],
+            "title": "Stop Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "done",
+            "default": "done",
+            "title": "Type",
+            "type": "string"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ViolationOut"
+            },
+            "title": "Violations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "stop_reason",
+          "violations",
+          "iterations",
+          "provider",
+          "is_mock"
+        ],
+        "title": "DoneEventOut",
         "type": "object"
       },
       "DriverStateOut": {
@@ -751,6 +887,107 @@
         "title": "RaceSummary",
         "type": "object"
       },
+      "TokenEventOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "token",
+            "default": "token",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TokenEventOut",
+        "type": "object"
+      },
+      "ToolCallEventOut": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_call",
+            "default": "tool_call",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "arguments"
+        ],
+        "title": "ToolCallEventOut",
+        "type": "object"
+      },
+      "ToolResultEventOut": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "latency_s": {
+            "title": "Latency S",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "tool_result",
+            "default": "tool_result",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ok",
+          "data",
+          "error",
+          "latency_s"
+        ],
+        "title": "ToolResultEventOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -790,6 +1027,29 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "ViolationOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "reason"
+        ],
+        "title": "ViolationOut",
+        "type": "object"
       }
     }
   },
@@ -799,6 +1059,74 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/copilot/chat": {
+      "post": {
+        "operationId": "chat_copilot_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "citation": "#/components/schemas/CitationEventOut",
+                      "done": "#/components/schemas/DoneEventOut",
+                      "token": "#/components/schemas/TokenEventOut",
+                      "tool_call": "#/components/schemas/ToolCallEventOut",
+                      "tool_result": "#/components/schemas/ToolResultEventOut"
+                    },
+                    "propertyName": "type"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenEventOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ToolCallEventOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ToolResultEventOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CitationEventOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DoneEventOut"
+                    }
+                  ],
+                  "title": "Response 200 Chat Copilot Chat Post"
+                }
+              }
+            },
+            "description": "Streams server-sent events. Each event has an SSE `event:` name equal to its `type` (token, tool_call, tool_result, citation, done) and a JSON `data:` line shaped like the ChatEvent schema. A run always ends with exactly one `done` event. With the 'mock' provider the answer is assembled from tool results by rules; it is not written by a language model."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask the copilot (server-sent events)",
+        "tags": [
+          "copilot"
+        ]
+      }
+    },
     "/data/sources": {
       "get": {
         "operationId": "data_sources_data_sources_get",

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/copilot/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the copilot (server-sent events) */
+        post: operations["chat_copilot_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/sources": {
         parameters: {
             query?: never;
@@ -167,6 +184,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ChatRequest */
+        ChatRequest: {
+            /**
+             * Driver
+             * @description Driver code to focus on
+             */
+            driver?: string | null;
+            /** Lap */
+            lap: number;
+            /**
+             * Provider
+             * @description 'mock' is a rule-based stand-in, not a language model
+             * @default mock
+             * @constant
+             */
+            provider: "mock";
+            /** Question */
+            question: string;
+            /** Race Id */
+            race_id: string;
+        };
+        /** CitationEventOut */
+        CitationEventOut: {
+            /** Article */
+            article: string;
+            /** Id */
+            id: string;
+            /** Synthetic */
+            synthetic: boolean;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "citation";
+        };
         /** ClipSummary */
         ClipSummary: {
             /** Duration S */
@@ -204,6 +260,29 @@ export interface components {
              * @description 'in_use', 'optional' or 'planned'
              */
             status: string;
+        };
+        /** DoneEventOut */
+        DoneEventOut: {
+            /** Answer */
+            answer: string;
+            /** Is Mock */
+            is_mock: boolean;
+            /** Iterations */
+            iterations: number;
+            /** Provider */
+            provider: string;
+            /**
+             * Stop Reason
+             * @enum {string}
+             */
+            stop_reason: "answer" | "abstained" | "iteration_cap";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "done";
+            /** Violations */
+            violations: components["schemas"]["ViolationOut"][];
         };
         /** DriverStateOut */
         DriverStateOut: {
@@ -444,6 +523,54 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** TokenEventOut */
+        TokenEventOut: {
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "token";
+        };
+        /** ToolCallEventOut */
+        ToolCallEventOut: {
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tool_call";
+        };
+        /** ToolResultEventOut */
+        ToolResultEventOut: {
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Error */
+            error: string | null;
+            /** Id */
+            id: string;
+            /** Latency S */
+            latency_s: number;
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tool_result";
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -457,6 +584,15 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** ViolationOut */
+        ViolationOut: {
+            /** Kind */
+            kind: string;
+            /** Reason */
+            reason: string;
+            /** Value */
+            value: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -466,6 +602,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    chat_copilot_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Streams server-sent events. Each event has an SSE `event:` name equal to its `type` (token, tool_call, tool_result, citation, done) and a JSON `data:` line shaped like the ChatEvent schema. A run always ends with exactly one `done` event. With the 'mock' provider the answer is assembled from tool results by rules; it is not written by a language model. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenEventOut"] | components["schemas"]["ToolCallEventOut"] | components["schemas"]["ToolResultEventOut"] | components["schemas"]["CitationEventOut"] | components["schemas"]["DoneEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     data_sources_data_sources_get: {
         parameters: {
             query?: never;
