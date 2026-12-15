@@ -118,10 +118,48 @@ const SOURCES = [
   },
 ];
 
+const sse = (event: string, data: object) =>
+  `event: ${event}\ndata: ${JSON.stringify({ type: event, ...data })}\n\n`;
+const CHAT_STREAM = [
+  sse("tool_call", {
+    id: "call-1",
+    name: "get_race_state",
+    arguments: { race_id: RACE.id, lap: 1 },
+  }),
+  sse("tool_result", {
+    id: "call-1",
+    name: "get_race_state",
+    ok: true,
+    data: { lap: 1 },
+    error: null,
+    latency_s: 0.01,
+  }),
+  sse("citation", {
+    id: "2099:D5.2",
+    article: "D5",
+    title: "Safety vehicle (synthetic example)",
+    text: "SYNTHETIC EXAMPLE: Cars may not overtake.",
+    synthetic: true,
+  }),
+  sse("token", { text: "Not allowed [rule:2099:D5.2]." }),
+  sse("done", {
+    answer: "Not allowed [rule:2099:D5.2].",
+    stop_reason: "answer",
+    violations: [],
+    iterations: 2,
+    provider: "mock-rule-based",
+    is_mock: true,
+  }),
+].join("");
+
 async function mockApi(page: Page) {
   await page.route(/\/api\//, async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname.replace(/^\/api/, "");
+    if (path === "/copilot/chat") {
+      await route.fulfill({ status: 200, contentType: "text/event-stream", body: CHAT_STREAM });
+      return;
+    }
     let body: unknown = { detail: "not found" };
     let status = 404;
     if (path === "/health") {
@@ -219,6 +257,30 @@ test("evaluation, models and data screens show real content, not error states", 
   await page.goto("/data");
   await expect(page.getByRole("table", { name: /Every data source/ })).toBeVisible();
   await expect(page.getByText("Never", { exact: true })).toBeVisible();
+});
+
+test("copilot answers with a tool call and a citation that opens its rule text", async ({
+  page,
+}) => {
+  await page.goto(`/races/${RACE.id}`);
+  await expect(page.getByText("Mock, not an LLM")).toBeVisible();
+  await page.getByLabel("Ask the copilot").fill("Can cars overtake behind the safety car?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("get_race_state", { exact: true })).toBeVisible();
+  const cite = page.getByRole("button", { name: /Rule 2099:D5\.2/ });
+  await expect(cite).toBeVisible();
+  await cite.click();
+  await expect(page.getByText("Synthetic example text, not an FIA rule")).toBeVisible();
+  await expect(page.getByText(/Cars may not overtake/)).toBeVisible();
+});
+
+test("replay has no axe violations with the chat answer and citation open", async ({ page }) => {
+  await page.goto(`/races/${RACE.id}`);
+  await page.getByRole("button", { name: "Can cars overtake behind the safety car?" }).click();
+  await page.getByRole("button", { name: /Rule 2099:D5\.2/ }).click();
+  await page.getByText("get_race_state", { exact: true }).click();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
 });
 
 for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/models", "/data"]) {
