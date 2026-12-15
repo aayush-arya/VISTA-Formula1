@@ -1,0 +1,66 @@
+[
+  {
+    "id": "2099:D5.1",
+    "season": 2099,
+    "article": "D5",
+    "title": "Safety vehicle (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: The safety vehicle is deployed when the track is unsafe for racing.",
+    "synthetic": true
+  },
+  {
+    "id": "2099:D5.2",
+    "season": 2099,
+    "article": "D5",
+    "title": "Safety vehicle (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: While the safety vehicle is on track, cars must keep their position and may not overtake.",
+    "synthetic": true
+  },
+  {
+    "id": "2099:D5.3",
+    "season": 2099,
+    "article": "D5",
+    "title": "Safety vehicle (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: Cars may enter the pit lane while the safety vehicle is deployed.",
+    "synthetic": true
+  },
+  {
+    "id": "2099:D6.1",
+    "season": 2099,
+    "article": "D6",
+    "title": "Pit lane (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: A fixed speed limit applies in the pit lane for the whole event.",
+    "synthetic": true
+  },
+  {
+    "id": "2099:D6.2",
+    "season": 2099,
+    "article": "D6",
+    "title": "Pit lane (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: A car that leaves the pit lane must join the track without endangering other cars.",
+    "synthetic": true
+  },
+  {
+    "id": "2099:D7.1",
+    "season": 2099,
+    "article": "D7",
+    "title": "Tyres (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: Each driver must use at least two different dry tyre compounds in a dry race.",
+    "synthetic": true
+  },
+  {
+    "id": "2099:D7.2",
+    "season": 2099,
+    "article": "D7",
+    "title": "Tyres (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: A driver who starts a wet race on wet tyres is not required to change compound.",
+    "synthetic": true
+  },
+  {
+    "id": "2099:D8.1",
+    "season": 2099,
+    "article": "D8",
+    "title": "Flags (synthetic example)",
+    "text": "SYNTHETIC EXAMPLE: A yellow flag means danger ahead and overtaking is not allowed in that zone.",
+    "synthetic": true
+  }
+]
