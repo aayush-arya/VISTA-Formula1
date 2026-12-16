@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, vi } from "vitest";
 import { api } from "../api/client";
@@ -245,6 +245,137 @@ test("Evaluation labels the synthetic run, shows intervals and example failures"
   expect(screen.getByText("6.0% to 14.0%")).toBeInTheDocument();
   expect(screen.getAllByTestId("interval-bar")).toHaveLength(2);
   expect(screen.getByText("Synthetic failure example 1")).toBeInTheDocument();
+});
+
+// A run shaped like the harness output (FICTIONAL numbers; offline stand-ins).
+const HARNESS_RUN = {
+  id: "dev-s42-offline",
+  title: "Development run",
+  is_demo: false,
+  note: "Configurations A and B ran with offline stand-ins.",
+  n_questions: 360,
+  metric: "Error rate, lower is better.",
+  races: ["r1", "r2"],
+  holdout_used: false,
+  seed: 42,
+  skipped_kinds: [],
+  rows: [
+    {
+      config: "A",
+      system: "LLM only",
+      provider: "prior-only-reference",
+      is_mock: true,
+      error_rate: 0.6,
+      ci_low: 0.5,
+      ci_high: 0.7,
+      n: 360,
+      answered_rate: 1,
+      unsupported_rate: 0.66,
+      ref: "A",
+    },
+    {
+      config: "B",
+      system: "+ rules retrieval",
+      provider: "mock-rule-based",
+      is_mock: true,
+      error_rate: 0.3,
+      ci_low: 0.2,
+      ci_high: 0.4,
+      n: 360,
+      answered_rate: 0.5,
+      unsupported_rate: 0,
+      ref: "A",
+      diff_vs_ref: -0.3,
+      diff_lo: -0.4,
+      diff_hi: -0.2,
+    },
+    {
+      config: "C",
+      system: "+ prediction tools",
+      provider: "mock-rule-based",
+      is_mock: true,
+      error_rate: 0.62,
+      ci_low: 0.5,
+      ci_high: 0.74,
+      n: 360,
+      answered_rate: 1,
+      unsupported_rate: 0,
+      ref: "A",
+      diff_vs_ref: 0.02,
+      diff_lo: -0.05,
+      diff_hi: 0.09,
+    },
+  ],
+  by_kind: [
+    { config: "A", kind: "position", n: 12, error_rate: 0.95, mae: 4.98 },
+    { config: "B", kind: "position", n: 12, error_rate: 0, mae: 0 },
+  ],
+  error_analysis: [
+    { config: "A", category: "Unsupported claim", share: 1, count: 228 },
+    { config: "B", category: "Prediction error", share: 1, count: 19 },
+  ],
+  failures: [
+    {
+      id: "A-1",
+      config: "A",
+      kind: "position",
+      category: "Unsupported claim",
+      title: "A: position, unsupported claim",
+      detail: "x",
+      question: "What position is AAA?",
+      expected: "3",
+      answer: "Typically 10.",
+    },
+    {
+      id: "B-1",
+      config: "B",
+      kind: "degradation",
+      category: "Prediction error",
+      title: "B: degradation, prediction error",
+      detail: "x",
+      question: "Next lap?",
+      expected: "2.819",
+      answer: "1.376 s",
+    },
+  ],
+};
+
+test("Evaluation flags stand-in providers and shows paired differences and per-kind errors", async () => {
+  GET.mockImplementation(() => ok([HARNESS_RUN]));
+  renderAt("/evaluation");
+  expect(await screen.findByText(t("eval.standInBanner"), { exact: false })).toBeInTheDocument();
+  expect(screen.queryByText(t("eval.demoBanner"), { exact: false })).not.toBeInTheDocument();
+  expect(screen.getAllByText(t("eval.standIn"))).toHaveLength(3);
+  expect(screen.getAllByText("mock-rule-based", { selector: "span" })).toHaveLength(2);
+  expect(screen.getByText("−30.0 pts")).toBeInTheDocument();
+  expect(screen.getByText("[−40.0, −20.0]")).toBeInTheDocument();
+  expect(screen.getByText("66.0%")).toBeInTheDocument(); // unsupported numbers for A
+  expect(screen.getByRole("table", { name: t("eval.kindCaption") })).toBeInTheDocument();
+  expect(screen.getByText("MAE 4.98")).toBeInTheDocument();
+});
+
+test("Evaluation picks a configuration for the error analysis and failures", async () => {
+  GET.mockImplementation(() => ok([HARNESS_RUN]));
+  renderAt("/evaluation");
+  expect(await screen.findByText("Unsupported claim")).toBeInTheDocument();
+  expect(screen.getByText("A: position, unsupported claim")).toBeInTheDocument();
+  expect(screen.queryByText("B: degradation, prediction error")).not.toBeInTheDocument();
+  const picker = screen.getByRole("group", { name: t("eval.configPicker") });
+  fireEvent.click(within(picker).getByRole("button", { name: "B" }));
+  expect(screen.getByText("Prediction error")).toBeInTheDocument();
+  expect(screen.getByText("B: degradation, prediction error")).toBeInTheDocument();
+  fireEvent.click(within(picker).getByRole("button", { name: "C" }));
+  expect(screen.getByText(t("eval.noErrors"))).toBeInTheDocument();
+});
+
+test("Evaluation marks a held-out final run and lets you switch runs", async () => {
+  const final = { ...HARNESS_RUN, id: "final", title: "Held-out final run", holdout_used: true };
+  GET.mockImplementation(() => ok([HARNESS_RUN, final]));
+  renderAt("/evaluation");
+  fireEvent.change(await screen.findByRole("combobox", { name: t("eval.run") }), {
+    target: { value: "final" },
+  });
+  expect(screen.getByText(t("eval.finalBanner"))).toBeInTheDocument();
 });
 
 test("Evaluation shows an honest empty state when there are no runs", async () => {
