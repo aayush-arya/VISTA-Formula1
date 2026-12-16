@@ -16,6 +16,7 @@ class Settings:
     footage_dir: Path  # git-ignored; real footage is only ever read from here
     configs_dir: Path = ROOT / "configs"  # data source and model registries
     regulations_dir: Path = ROOT / "data" / "regulations"  # git-ignored <season>.txt files
+    eval_dir: Path = ROOT / "reports" / "eval"  # git-ignored saved evaluation runs
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -29,4 +30,5 @@ class Settings:
             footage_dir=Path(os.environ.get("VISTA_FOOTAGE_DIR", ROOT / "footage")),
             configs_dir=Path(os.environ.get("VISTA_CONFIGS_DIR", ROOT / "configs")),
             regulations_dir=Path(os.environ.get("VISTA_REGULATIONS_DIR", ROOT / "data" / "regulations")),
+            eval_dir=Path(os.environ.get("VISTA_EVAL_DIR", ROOT / "reports" / "eval")),
         )

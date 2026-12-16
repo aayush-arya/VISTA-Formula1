@@ -19,7 +19,7 @@ def get_settings() -> Settings:
 @lru_cache
 def get_repo() -> Repository:
     s = get_settings()
-    return DemoRepository(s.demo_dir) if s.data_mode == "demo" else LocalRepository(s.laps_dir)
+    return DemoRepository(s.demo_dir) if s.data_mode == "demo" else LocalRepository(s.laps_dir, s.eval_dir)
 
 
 _TOOLS: dict[tuple[str, str, str], ToolRegistry] = {}

@@ -1,4 +1,6 @@
 """API tests against the committed SYNTHETIC demo bundle (never real race data)."""
+import json
+
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +10,7 @@ from vista_api.repository import DemoRepository, LocalRepository
 from vista_api.settings import ROOT, Settings
 
 RACE = "2099_Demo_Grand_Prix"
+BUNDLE_DIR = ROOT / "demo_bundle"
 
 
 @pytest.fixture
@@ -104,8 +107,22 @@ def test_eval_runs_in_demo_mode_is_one_labelled_synthetic_run(client):
     assert "SYNTHETIC" in runs[0]["title"]
     for row in runs[0]["rows"]:
         assert row["ci_low"] <= row["error_rate"] <= row["ci_high"]
-    assert abs(sum(e["share"] for e in runs[0]["error_analysis"]) - 1.0) < 0.01
+    by_cfg: dict[str, float] = {}
+    for e in runs[0]["error_analysis"]:
+        by_cfg[e["config"]] = by_cfg.get(e["config"], 0.0) + e["share"]
+    assert by_cfg and all(abs(v - 1.0) < 0.01 for v in by_cfg.values())
 
 
-def test_eval_runs_is_empty_for_local_data(tmp_path):
+def test_eval_runs_is_empty_for_local_data_without_saved_runs(tmp_path):
     assert LocalRepository(tmp_path).list_eval_runs() == []
+    assert LocalRepository(tmp_path, tmp_path / "missing").list_eval_runs() == []
+
+
+def test_local_mode_serves_saved_runs_and_skips_bad_files(tmp_path):
+    run = json.loads(next((BUNDLE_DIR / "eval").glob("*.json")).read_text(encoding="utf-8"))
+    (tmp_path / "dev.json").write_text(json.dumps(run), encoding="utf-8")
+    (tmp_path / "broken.json").write_text("{not json", encoding="utf-8")
+    (tmp_path / "wrong.json").write_text(json.dumps({"id": "x"}), encoding="utf-8")
+    (tmp_path / "dev.questions.jsonl").write_text("{}\n", encoding="utf-8")
+    runs = LocalRepository(tmp_path / "laps", tmp_path).list_eval_runs()
+    assert [r.id for r in runs] == [run["id"]]

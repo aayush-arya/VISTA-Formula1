@@ -314,11 +314,20 @@ export interface components {
         ErrorShare: {
             /** Category */
             category: string;
+            /**
+             * Config
+             * @description Configuration the share belongs to
+             */
+            config?: string | null;
+            /** Count */
+            count?: number | null;
             /** Share */
             share: number;
         };
         /** EvalRow */
         EvalRow: {
+            /** Answered Rate */
+            answered_rate?: number | null;
             /** Ci High */
             ci_high: number;
             /** Ci Low */
@@ -328,19 +337,59 @@ export interface components {
              * @description Ablation configuration letter, A to E
              */
             config: string;
+            /** Diff Hi */
+            diff_hi?: number | null;
+            /** Diff Lo */
+            diff_lo?: number | null;
+            /**
+             * Diff Vs Ref
+             * @description Error rate minus the reference's, paired
+             */
+            diff_vs_ref?: number | null;
             /** Error Rate */
             error_rate: number;
+            /**
+             * Is Mock
+             * @description True for offline stand-ins, which are not LLMs
+             * @default false
+             */
+            is_mock: boolean;
             /** N */
             n: number;
+            /**
+             * Provider
+             * @description What answered, e.g. a stand-in or a model
+             */
+            provider?: string | null;
+            /**
+             * Ref
+             * @description Reference configuration for the paired difference
+             */
+            ref?: string | null;
             /** System */
             system: string;
+            /**
+             * Unsupported Rate
+             * @description Share of answers containing a number no tool returned
+             */
+            unsupported_rate?: number | null;
         };
         /** EvalRun */
         EvalRun: {
+            /**
+             * By Kind
+             * @default []
+             */
+            by_kind: components["schemas"]["KindRow"][];
             /** Error Analysis */
             error_analysis: components["schemas"]["ErrorShare"][];
             /** Failures */
             failures: components["schemas"]["FailureCase"][];
+            /**
+             * Holdout Used
+             * @default false
+             */
+            holdout_used: boolean;
             /** Id */
             id: string;
             /** Is Demo */
@@ -351,17 +400,41 @@ export interface components {
             n_questions: number;
             /** Note */
             note: string;
+            /**
+             * Races
+             * @default []
+             */
+            races: string[];
             /** Rows */
             rows: components["schemas"]["EvalRow"][];
+            /** Seed */
+            seed?: number | null;
+            /**
+             * Skipped Kinds
+             * @default []
+             */
+            skipped_kinds: string[];
             /** Title */
             title: string;
         };
         /** FailureCase */
         FailureCase: {
+            /** Answer */
+            answer?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Config */
+            config?: string | null;
             /** Detail */
             detail: string;
+            /** Expected */
+            expected?: string | null;
             /** Id */
             id: string;
+            /** Kind */
+            kind?: string | null;
+            /** Question */
+            question?: string | null;
             /** Title */
             title: string;
         };
@@ -386,6 +459,22 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /** KindRow */
+        KindRow: {
+            /** Config */
+            config: string;
+            /** Error Rate */
+            error_rate: number;
+            /** Kind */
+            kind: string;
+            /**
+             * Mae
+             * @description Mean absolute error for numeric questions
+             */
+            mae?: number | null;
+            /** N */
+            n: number;
         };
         /** LapOut */
         LapOut: {

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Protocol
 
@@ -58,8 +59,9 @@ class LocalRepository:
 
     is_demo = False
 
-    def __init__(self, laps_dir: Path) -> None:
+    def __init__(self, laps_dir: Path, eval_dir: Path | None = None) -> None:
         self.laps_dir = laps_dir
+        self.eval_dir = eval_dir
 
     def list_races(self) -> list[RaceSummary]:
         races = []
@@ -82,7 +84,16 @@ class LocalRepository:
         raise NotFoundError(f"no overlay for clip {clip_id!r} (perception arrives in a later phase)")
 
     def list_eval_runs(self) -> list[EvalRun]:
-        return []  # the evaluation harness (and its saved runs) arrives in a later phase
+        """Runs saved by scripts/run_eval.py. A malformed file is skipped, not allowed to break the API."""
+        if self.eval_dir is None or not self.eval_dir.exists():
+            return []
+        runs = []
+        for f in sorted(self.eval_dir.glob("*.json")):
+            try:
+                runs.append(EvalRun(**json.loads(f.read_text(encoding="utf-8"))))
+            except (ValueError, TypeError):
+                logging.getLogger(__name__).warning("skipping unreadable evaluation run %s", f.name)
+        return runs
 
 
 __all__ = ["ClipSummary", "DemoRepository", "LocalRepository", "NotFoundError", "Repository"]

@@ -327,6 +327,29 @@
             "title": "Category",
             "type": "string"
           },
+          "config": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Configuration the share belongs to",
+            "title": "Config"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
           "share": {
             "title": "Share",
             "type": "number"
@@ -341,6 +364,17 @@
       },
       "EvalRow": {
         "properties": {
+          "answered_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered Rate"
+          },
           "ci_high": {
             "title": "Ci High",
             "type": "number"
@@ -354,17 +388,93 @@
             "title": "Config",
             "type": "string"
           },
+          "diff_hi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diff Hi"
+          },
+          "diff_lo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diff Lo"
+          },
+          "diff_vs_ref": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Error rate minus the reference's, paired",
+            "title": "Diff Vs Ref"
+          },
           "error_rate": {
             "title": "Error Rate",
             "type": "number"
+          },
+          "is_mock": {
+            "default": false,
+            "description": "True for offline stand-ins, which are not LLMs",
+            "title": "Is Mock",
+            "type": "boolean"
           },
           "n": {
             "title": "N",
             "type": "integer"
           },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What answered, e.g. a stand-in or a model",
+            "title": "Provider"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference configuration for the paired difference",
+            "title": "Ref"
+          },
           "system": {
             "title": "System",
             "type": "string"
+          },
+          "unsupported_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of answers containing a number no tool returned",
+            "title": "Unsupported Rate"
           }
         },
         "required": [
@@ -380,6 +490,14 @@
       },
       "EvalRun": {
         "properties": {
+          "by_kind": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/KindRow"
+            },
+            "title": "By Kind",
+            "type": "array"
+          },
           "error_analysis": {
             "items": {
               "$ref": "#/components/schemas/ErrorShare"
@@ -393,6 +511,11 @@
             },
             "title": "Failures",
             "type": "array"
+          },
+          "holdout_used": {
+            "default": false,
+            "title": "Holdout Used",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -414,11 +537,38 @@
             "title": "Note",
             "type": "string"
           },
+          "races": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Races",
+            "type": "array"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/EvalRow"
             },
             "title": "Rows",
+            "type": "array"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "skipped_kinds": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Kinds",
             "type": "array"
           },
           "title": {
@@ -442,13 +592,79 @@
       },
       "FailureCase": {
         "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config"
+          },
           "detail": {
             "title": "Detail",
             "type": "string"
           },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
           },
           "title": {
             "title": "Title",
@@ -504,6 +720,46 @@
           "is_demo"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "KindRow": {
+        "properties": {
+          "config": {
+            "title": "Config",
+            "type": "string"
+          },
+          "error_rate": {
+            "title": "Error Rate",
+            "type": "number"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean absolute error for numeric questions",
+            "title": "Mae"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "config",
+          "kind",
+          "n",
+          "error_rate"
+        ],
+        "title": "KindRow",
         "type": "object"
       },
       "LapOut": {

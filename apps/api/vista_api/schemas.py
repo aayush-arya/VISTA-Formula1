@@ -126,17 +126,42 @@ class EvalRow(BaseModel):
     ci_low: float
     ci_high: float
     n: int
+    provider: str | None = Field(default=None, description="What answered, e.g. a stand-in or a model")
+    is_mock: bool = Field(default=False, description="True for offline stand-ins, which are not LLMs")
+    answered_rate: float | None = None
+    unsupported_rate: float | None = Field(
+        default=None, description="Share of answers containing a number no tool returned")
+    ref: str | None = Field(default=None, description="Reference configuration for the paired difference")
+    diff_vs_ref: float | None = Field(default=None, description="Error rate minus the reference's, paired")
+    diff_lo: float | None = None
+    diff_hi: float | None = None
 
 
 class ErrorShare(BaseModel):
     category: str
     share: float
+    config: str | None = Field(default=None, description="Configuration the share belongs to")
+    count: int | None = None
 
 
 class FailureCase(BaseModel):
     id: str
     title: str
     detail: str
+    config: str | None = None
+    kind: str | None = None
+    category: str | None = None
+    question: str | None = None
+    expected: str | None = None
+    answer: str | None = None
+
+
+class KindRow(BaseModel):
+    config: str
+    kind: str
+    n: int
+    error_rate: float
+    mae: float | None = Field(default=None, description="Mean absolute error for numeric questions")
 
 
 class EvalRun(BaseModel):
@@ -149,6 +174,11 @@ class EvalRun(BaseModel):
     rows: list[EvalRow]
     error_analysis: list[ErrorShare]
     failures: list[FailureCase]
+    by_kind: list[KindRow] = []
+    races: list[str] = []
+    holdout_used: bool = False
+    seed: int | None = None
+    skipped_kinds: list[str] = []
 
 
 class ChatRequest(BaseModel):
