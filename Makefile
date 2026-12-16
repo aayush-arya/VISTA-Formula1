@@ -1,4 +1,4 @@
-.PHONY: setup data results baseline uncertainty test lint
+.PHONY: setup data results baseline uncertainty eval test lint
 setup:
 	python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && pip install -e .
 data:
@@ -9,6 +9,8 @@ baseline:
 	python scripts/run_tyre_baseline.py
 uncertainty:
 	python scripts/run_tyre_uncertainty.py
+eval:
+	python scripts/run_eval.py
 test:
 	pytest -q
 lint:

@@ -15,7 +15,7 @@ explain and recommend decisions with traceable numbers and citations.
 | Perception (YOLOv8 + ByteTrack, OCR) | `src/vista/perception` | planned |
 | Video-telemetry sync | `src/vista/sync` | planned |
 | Copilot (tools + RAG) | `src/vista/copilot` | planned |
-| Evaluation and ablations | `src/vista/evaluation` | planned |
+| Evaluation and ablations | `src/vista/evaluation` | harness built; real-model runs pending |
 | Dashboard and overlay renderer | `src/vista/app` | planned |
 
 ## Quickstart
@@ -30,6 +30,7 @@ pnpm --filter @vista/web test             # web unit tests
 PW_CHANNEL=chrome pnpm --filter @vista/web e2e   # browser tests using your installed Chrome
 pnpm --filter @vista/web storybook        # component catalogue on :6006
 uv run uvicorn vista_api.main:app --reload   # API on :8000
+uv run python scripts/run_eval.py         # ablation evaluation on the development races (stand-ins unless --provider)
 docker compose -f infra/docker-compose.yml up --build   # api + web
 ```
 
