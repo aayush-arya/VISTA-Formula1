@@ -1,10 +1,66 @@
 [
-  {"id": "d5-1", "question": "When is the safety vehicle deployed?", "expected_ids": ["2099:D5.1"], "synthetic": true},
-  {"id": "d5-2", "question": "Can cars overtake while the safety vehicle is on track?", "expected_ids": ["2099:D5.2"], "synthetic": true},
-  {"id": "d5-3", "question": "May cars enter the pit lane while the safety vehicle is deployed?", "expected_ids": ["2099:D5.3"], "synthetic": true},
-  {"id": "d6-1", "question": "Is there a speed limit in the pit lane?", "expected_ids": ["2099:D6.1"], "synthetic": true},
-  {"id": "d6-2", "question": "What must a car do when it leaves the pit lane?", "expected_ids": ["2099:D6.2"], "synthetic": true},
-  {"id": "d7-1", "question": "How many dry tyre compounds must a driver use in a dry race?", "expected_ids": ["2099:D7.1"], "synthetic": true},
-  {"id": "d7-2", "question": "Does a driver who starts on wet tyres have to change compound?", "expected_ids": ["2099:D7.2"], "synthetic": true},
-  {"id": "d8-1", "question": "What does a yellow flag mean for overtaking?", "expected_ids": ["2099:D8.1"], "synthetic": true}
+  {
+    "id": "d5-1",
+    "question": "When is the safety vehicle deployed?",
+    "expected_ids": [
+      "2099:D5.1"
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "d5-2",
+    "question": "Can cars overtake while the safety vehicle is on track?",
+    "expected_ids": [
+      "2099:D5.2"
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "d5-3",
+    "question": "May cars enter the pit lane while the safety vehicle is deployed?",
+    "expected_ids": [
+      "2099:D5.3"
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "d6-1",
+    "question": "Is there a speed limit in the pit lane?",
+    "expected_ids": [
+      "2099:D6.1"
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "d6-2",
+    "question": "What must a car do when it leaves the pit lane?",
+    "expected_ids": [
+      "2099:D6.2"
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "d7-1",
+    "question": "How many dry tyre compounds must a driver use in a dry race?",
+    "expected_ids": [
+      "2099:D7.1"
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "d7-2",
+    "question": "Does a driver who starts on wet tyres have to change compound?",
+    "expected_ids": [
+      "2099:D7.2"
+    ],
+    "synthetic": true
+  },
+  {
+    "id": "d8-1",
+    "question": "What does a yellow flag mean for overtaking?",
+    "expected_ids": [
+      "2099:D8.1"
+    ],
+    "synthetic": true
+  }
 ]
