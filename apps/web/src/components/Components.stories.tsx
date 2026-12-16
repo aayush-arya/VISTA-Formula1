@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { ClipList } from "./ClipList";
 import { EvaluationTable } from "./EvaluationTable";
+import { KindTable } from "./KindTable";
 import { FlagPill } from "./FlagPill";
 import { IntervalBar } from "./IntervalBar";
 import { LapScrubber } from "./LapScrubber";
@@ -10,7 +11,7 @@ import { Pill } from "./Pill";
 import { RaceCard } from "./RaceCard";
 import { TimingTower } from "./TimingTower";
 import { TrackMap } from "./TrackMap";
-import { DEMO_EVAL_ROWS, DEMO_RACE, DEMO_ROWS } from "./fixtures";
+import { DEMO_EVAL_ROWS, DEMO_KIND_ROWS, DEMO_RACE, DEMO_ROWS } from "./fixtures";
 
 // Every value here is FICTIONAL demo data (see fixtures.ts).
 const meta: Meta = {
@@ -80,3 +81,4 @@ export const Interval: Story = {
 };
 
 export const Evaluation: Story = { render: () => <EvaluationTable rows={DEMO_EVAL_ROWS} /> };
+export const EvaluationByKind: Story = { render: () => <KindTable rows={DEMO_KIND_ROWS} /> };

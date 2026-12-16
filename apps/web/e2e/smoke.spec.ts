@@ -46,27 +46,78 @@ const row = (driver: string, position: number) => ({
 const EVAL_RUNS = [
   {
     id: "demo-run",
-    title: "SYNTHETIC demo run (not results)",
+    title: "SYNTHETIC demo run (pipeline check, not results)",
     is_demo: true,
-    note: "Random numbers.",
-    n_questions: 240,
+    note: "Offline stand-ins on a fictional race.",
+    n_questions: 80,
     metric: "Error rate",
+    races: ["2099_Demo_Grand_Prix"],
+    holdout_used: false,
+    seed: 42,
+    skipped_kinds: [],
     rows: [
-      { config: "A", system: "LLM only", error_rate: 0.1, ci_low: 0.06, ci_high: 0.14, n: 240 },
+      {
+        config: "A",
+        system: "LLM only",
+        provider: "prior-only-reference",
+        is_mock: true,
+        error_rate: 0.6,
+        ci_low: 0.5,
+        ci_high: 0.7,
+        n: 80,
+        answered_rate: 1,
+        unsupported_rate: 0.66,
+        ref: "A",
+      },
       {
         config: "E",
         system: "Rule-based, no LLM",
-        error_rate: 0.2,
-        ci_low: 0.15,
-        ci_high: 0.25,
-        n: 240,
+        provider: "rule-based-policy",
+        is_mock: true,
+        error_rate: 0.05,
+        ci_low: 0.0,
+        ci_high: 0.1,
+        n: 80,
+        answered_rate: 1,
+        unsupported_rate: 0,
+        ref: "A",
+        diff_vs_ref: -0.55,
+        diff_lo: -0.65,
+        diff_hi: -0.45,
       },
     ],
-    error_analysis: [
-      { category: "State extraction", share: 0.6 },
-      { category: "Rule grounding", share: 0.4 },
+    by_kind: [
+      { config: "A", kind: "position", n: 12, error_rate: 0.95, mae: 4.98 },
+      { config: "E", kind: "position", n: 12, error_rate: 0, mae: 0 },
     ],
-    failures: [{ id: "F-001", title: "Synthetic failure example 1", detail: "Placeholder text." }],
+    error_analysis: [
+      { config: "A", category: "Unsupported claim", share: 1, count: 48 },
+      { config: "E", category: "Prediction error", share: 1, count: 4 },
+    ],
+    failures: [
+      {
+        id: "A-1",
+        config: "A",
+        kind: "position",
+        category: "Unsupported claim",
+        title: "A: position, unsupported claim",
+        detail: "x",
+        question: "What position is ALP in after lap 5?",
+        expected: "1",
+        answer: "Typically 4.",
+      },
+      {
+        id: "E-1",
+        config: "E",
+        kind: "degradation",
+        category: "Prediction error",
+        title: "E: degradation, prediction error",
+        detail: "x",
+        question: "Next lap?",
+        expected: "2.8",
+        answer: "1.4 s",
+      },
+    ],
   },
 ];
 const MODELS = [
@@ -249,8 +300,16 @@ test("evaluation, models and data screens show real content, not error states", 
   page,
 }) => {
   await page.goto("/evaluation");
-  await expect(page.getByRole("table", { name: /Error rate by configuration/ })).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Error rate by configuration with 95% interval" }),
+  ).toBeVisible();
   await expect(page.getByRole("note")).toContainText("Synthetic demo run");
+  await expect(
+    page.getByRole("table", { name: /by configuration and question kind/ }),
+  ).toBeVisible();
+  await expect(page.getByText("A: position, unsupported claim")).toBeVisible();
+  await page.getByRole("button", { name: "E", exact: true }).click();
+  await expect(page.getByText("E: degradation, prediction error")).toBeVisible();
   await page.goto("/models");
   await expect(page.getByText("0.851")).toBeVisible();
   await expect(page.getByText("No results yet")).toBeVisible();
