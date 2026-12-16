@@ -1,0 +1,13 @@
+# Evaluation settings. The ablation list mirrors docs/adr/0011-evaluation-protocol.md.
+seed: 42          # question sampling and bootstrap
+per_kind: 12      # questions per kind per race
+n_boot: 2000      # bootstrap resamples
+tolerances:
+  gap_s: 0.01          # a relayed gap counts as correct within 0.01 s (rounding of the tool value)
+  degradation_s: 1.0   # a next-lap delta counts as correct within 1.0 s of the observed value
+ablations:
+  - {key: A, label: "LLM only", tools: [], guardrails: false, kind: llm}
+  - {key: B, label: "+ rules retrieval", tools: [search_rules], guardrails: true, kind: llm}
+  - {key: C, label: "+ prediction tools", tools: [search_rules, predict_degradation], guardrails: true, kind: llm}
+  - {key: D, label: "+ race state (video-state stand-in)", tools: [search_rules, predict_degradation, get_race_state], guardrails: true, kind: llm}
+  - {key: E, label: "Rule-based policy, no LLM", tools: [search_rules, predict_degradation, get_race_state], guardrails: false, kind: policy}

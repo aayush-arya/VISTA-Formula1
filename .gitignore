@@ -45,3 +45,4 @@ reports/*.csv
 
 # regulation text is never committed
 data/regulations/
+reports/eval/

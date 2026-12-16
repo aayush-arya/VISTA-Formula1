@@ -1,0 +1,82 @@
+"""Run the ablation evaluation (configs A to E) and write the results.
+
+Development run (default): questions come from the development races; the held-out race is never
+used. Final run (`--final`): evaluates the held-out race only, once, for reporting. Both train the
+prediction tool on the other development races only.
+
+Without `--provider`, the language-model configurations use OFFLINE STAND-INS (a prior-only
+reference and a rule-based mock). That tests the pipeline and the metric; it says nothing about
+any language model. To evaluate a real model, pass `--provider package.module:factory`.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from vista.copilot.rules import RuleIndex, load_chunks_json, load_local_corpus
+from vista.evaluation.ablations import load_settings
+from vista.evaluation.loaders import holdout_race, load_laps, load_provider
+from vista.evaluation.questions import load_rule_questions
+from vista.evaluation.report import format_table, write_run
+from vista.evaluation.runner import RunInputs, check_split, run_evaluation
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--config", type=Path, default=ROOT / "configs" / "eval.yaml")
+    p.add_argument("--races-config", type=Path, default=ROOT / "configs" / "races.yaml")
+    p.add_argument("--laps-dir", type=Path, default=ROOT / "data" / "processed" / "laps")
+    p.add_argument("--races", help="comma-separated race ids to evaluate (default: all development races)")
+    p.add_argument("--final", action="store_true", help="evaluate the held-out race, once, for reporting")
+    p.add_argument("--provider", help="package.module:factory for a real LLMProvider")
+    p.add_argument("--regulations", type=Path, default=ROOT / "data" / "regulations")
+    p.add_argument("--rule-questions", type=Path, help="JSON file of rule questions with expected ids")
+    p.add_argument("--synthetic", action="store_true", help="the laps are synthetic (labels the run)")
+    p.add_argument("--out", type=Path, default=ROOT / "reports" / "eval")
+    p.add_argument("--run-id")
+    p.add_argument("--title")
+    args = p.parse_args()
+
+    settings = load_settings(args.config)
+    laps = load_laps(args.laps_dir)
+    holdout = holdout_race(args.races_config)
+    dev = [r for r in laps if r != holdout]
+    eval_races = [holdout] if args.final and holdout else (
+        args.races.split(",") if args.races else dev)
+    try:
+        check_split(eval_races, holdout, args.final)
+    except RuntimeError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    missing = [r for r in eval_races if r not in laps]
+    if missing:
+        print(f"unknown races: {missing}", file=sys.stderr)
+        return 2
+
+    rules = None
+    rule_qs = []
+    if args.rule_questions:
+        corpus = (args.regulations / "chunks.json") if (args.regulations / "chunks.json").exists() else None
+        chunks = load_chunks_json(corpus) if corpus else load_local_corpus(args.regulations)
+        rules = RuleIndex(chunks) if chunks else None
+        rule_qs = load_rule_questions(args.rule_questions, race_id=eval_races[0])
+    provider = load_provider(args.provider) if args.provider else None
+    mode = "final" if args.final else "dev"
+    run_id = args.run_id or f"{mode}-s{settings.seed}-{'model' if provider else 'offline'}"
+    result = run_evaluation(
+        RunInputs(laps, eval_races, holdout, args.final, rules, rule_qs, args.synthetic),
+        settings, provider=provider, run_id=run_id, title=args.title,
+    )
+    summary_path, records_path = write_run(result, args.out)
+    print(format_table(result.summary))
+    print(f"\nwrote {summary_path}\nwrote {records_path}")
+    if args.final:
+        print("\nREMINDER: this used the held-out race. Log it in docs/EXPERIMENT_LOG.md and do not re-run to tune.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
