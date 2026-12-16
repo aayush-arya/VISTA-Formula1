@@ -72,3 +72,15 @@ def test_without_the_prediction_tool_the_mock_cannot_use_it(tools):
     done = list(agent.stream("How is the tyre pace?", ChatContext(RACE, 10, "BRV")))[-1]
     assert [s.name for s in agent.last_trace.steps if s.kind == "tool"] == ["get_race_state"]
     assert "not a validated" not in done.answer
+
+
+def test_prediction_is_planned_without_the_state_tool_and_understands_next_lap():
+    ctx = ToolContext(laps_for=_laps, degradation=fit_degradation(_laps(RACE)))
+    predict_only = build_registry(ctx, rules=False, state=False)
+    agent = CopilotAgent(RuleBasedMockProvider(), predict_only, AgentConfig())
+    done = list(agent.stream(
+        "What is the predicted degradation for the next lap?", ChatContext(RACE, 10, "BRV")))[-1]
+    calls = [s for s in agent.last_trace.steps if s.kind == "tool"]
+    assert [c.name for c in calls] == ["predict_degradation"]
+    assert calls[0].arguments["laps_ahead"] == 1
+    assert done.stop_reason == "answer"

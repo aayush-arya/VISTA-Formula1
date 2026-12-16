@@ -176,14 +176,17 @@ class ToolRegistry:
             return ToolResult(ok=False, error=str(exc))
 
 
-def build_registry(ctx: ToolContext, *, rules: bool = True, predictions: bool = True) -> ToolRegistry:
+def build_registry(
+    ctx: ToolContext, *, rules: bool = True, predictions: bool = True, state: bool = True
+) -> ToolRegistry:
     """The standard tool set. The flags let the ablation configurations switch tools off."""
     reg = ToolRegistry()
-    reg.register(
-        "get_race_state",
-        "Positions, gaps, tyres and flag state for every running driver after a given lap.",
-        GetRaceStateInput, lambda a: _get_race_state(ctx, a),
-    )
+    if state:
+        reg.register(
+            "get_race_state",
+            "Positions, gaps, tyres and flag state for every running driver after a given lap.",
+            GetRaceStateInput, lambda a: _get_race_state(ctx, a),
+        )
     if predictions:
         reg.register(
             "predict_degradation",

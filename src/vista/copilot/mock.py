@@ -16,6 +16,7 @@ from vista.copilot.types import Message, ProviderResponse, ToolCall, ToolSpec
 
 CONTEXT = re.compile(r"race_id=(\S+) lap=(\d+) driver=(\S+)")
 QUESTION = re.compile(r"^Question: (.*)$", re.MULTILINE)
+NEXT_LAP = re.compile(r"\bnext lap\b")
 TYRE_WORDS = ("tyre", "tire", "degrad", "pace", "stint", "compound", "wear")
 RULE_WORDS = (
     "rule", "regulation", "allowed", "article", "penalty", "overtake", "safety car",
@@ -42,17 +43,20 @@ class RuleBasedMockProvider:
         question = (q.group(1) if q else user).strip()
         low = question.lower()
         calls: list[ToolCall] = []
-        if ctx and "get_race_state" in available:
+        if ctx:
             race, lap, driver = ctx.group(1), int(ctx.group(2)), ctx.group(3)
-            args: dict[str, Any] = {"race_id": race, "lap": lap}
-            if driver != "none":
-                args["driver"] = driver
-            calls.append(ToolCall("call-1", "get_race_state", args))
+            if "get_race_state" in available:
+                args: dict[str, Any] = {"race_id": race, "lap": lap}
+                if driver != "none":
+                    args["driver"] = driver
+                calls.append(ToolCall("call-1", "get_race_state", args))
             if driver != "none" and "predict_degradation" in available and any(
                 w in low for w in TYRE_WORDS
             ):
-                calls.append(ToolCall("call-2", "predict_degradation",
-                                      {"race_id": race, "driver": driver, "lap": lap}))
+                pargs: dict[str, Any] = {"race_id": race, "driver": driver, "lap": lap}
+                if NEXT_LAP.search(low):
+                    pargs["laps_ahead"] = 1
+                calls.append(ToolCall("call-2", "predict_degradation", pargs))
         if "search_rules" in available and any(w in low for w in RULE_WORDS):
             calls.append(ToolCall("call-3", "search_rules", {"query": question}))
         return tuple(calls)

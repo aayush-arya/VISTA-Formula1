@@ -88,3 +88,8 @@ def test_missing_model_and_rules_are_reported_and_flags_hide_tools():
     assert "no regulations" in (bare.call("search_rules", {"query": "pit lane"}).error or "")
     video_only = build_registry(ToolContext(laps_for=_laps), rules=False, predictions=False)
     assert [s.name for s in video_only.specs()] == ["get_race_state"]
+
+
+def test_state_tool_can_be_switched_off_for_ablations():
+    none = build_registry(ToolContext(laps_for=_laps), rules=False, predictions=False, state=False)
+    assert none.specs() == []
