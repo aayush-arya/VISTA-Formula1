@@ -1,0 +1,15 @@
+# Development run with a real model on a FREE request quota (see docs/adr/0013).
+# Configuration B (rules retrieval) is left out on purpose: no real regulations are loaded, so with
+# a real model B would be A plus guardrails and would not test retrieval. Add it back, with rule
+# questions, once the regulations are available locally.
+seed: 42
+per_kind: 4       # 4 questions per kind per race: about 120 questions over 5 development races
+n_boot: 2000
+tolerances:
+  gap_s: 0.01
+  degradation_s: 1.0
+ablations:
+  - {key: A, label: "LLM only", tools: [], guardrails: false, kind: llm}
+  - {key: C, label: "+ prediction tools", tools: [search_rules, predict_degradation], guardrails: true, kind: llm}
+  - {key: D, label: "+ race state (video-state stand-in)", tools: [search_rules, predict_degradation, get_race_state], guardrails: true, kind: llm}
+  - {key: E, label: "Rule-based policy, no LLM", tools: [search_rules, predict_degradation, get_race_state], guardrails: false, kind: policy}
