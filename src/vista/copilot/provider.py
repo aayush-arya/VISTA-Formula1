@@ -25,6 +25,14 @@ class ProviderExhaustedError(RuntimeError):
     """A scripted provider was asked for more turns than it was given."""
 
 
+class QuotaExhaustedError(RuntimeError):
+    """A real provider's daily quota is used up. Work already done is kept; resume later."""
+
+
+class ProviderError(RuntimeError):
+    """A real provider failed in a way retrying will not fix (bad request, bad key, ...)."""
+
+
 @dataclass
 class ScriptedProvider:
     """Returns pre-written responses in order. For unit tests: fully deterministic."""
