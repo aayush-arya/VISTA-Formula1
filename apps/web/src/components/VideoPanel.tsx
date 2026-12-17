@@ -104,6 +104,13 @@ export function VideoPanel({
     return () => cancelAnimationFrame(raf);
   }, [playing, speed, duration, hasVideo]);
 
+  // Pressing play on a finished clip starts it again from the beginning.
+  const [wasPlaying, setWasPlaying] = useState(playing);
+  if (wasPlaying !== playing) {
+    setWasPlaying(playing);
+    if (playing && duration > 0 && time >= duration - 0.05) setTime(0);
+  }
+
   // Pause at the end of the clip.
   useEffect(() => {
     if (playing && duration > 0 && time >= duration) onTogglePlay();

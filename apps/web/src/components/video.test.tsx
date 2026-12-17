@@ -122,3 +122,20 @@ test("without lap annotations the panel says the video and laps are not linked",
   render(panel({ clip: { ...CLIP, lap_starts_s: null } }));
   expect(await screen.findByText(t("video.noSync"))).toBeInTheDocument();
 });
+
+test("pressing play on a finished clip restarts it instead of pausing straight away", async () => {
+  const onTogglePlay = vi.fn();
+  const { rerender } = render(panel({ playing: true, onTogglePlay }));
+  fireEvent.loadedMetadata(video());
+  await waitFor(() => expect(play).toHaveBeenCalled());
+  clock.set(video() as HTMLVideoElement, 180); // the mocked media is 180 s: it plays to its end
+  await tick();
+  await waitFor(() => expect(onTogglePlay).toHaveBeenCalledTimes(1)); // paused at the end
+  rerender(panel({ playing: false, onTogglePlay }));
+  onTogglePlay.mockClear();
+  play.mockClear();
+  rerender(panel({ playing: true, onTogglePlay }));
+  await waitFor(() => expect((video() as HTMLVideoElement).currentTime).toBe(0));
+  await waitFor(() => expect(play).toHaveBeenCalled());
+  expect(onTogglePlay).not.toHaveBeenCalled();
+});
