@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import threading
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -77,8 +78,35 @@ def _plain(value: Any) -> Any:
     return value
 
 
+class Throttle:
+    """Spaces calls by a minimum interval. One instance is shared by every provider that uses the
+    same key, so concurrent chats from the API cannot exceed the per-minute limit together."""
+
+    def __init__(
+        self,
+        min_interval_s: float = DEFAULT_MIN_INTERVAL_S,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.min_interval_s, self._sleep, self._clock = min_interval_s, sleep, clock
+        self._last: float | None = None
+        self._lock = threading.Lock()
+
+    def wait(self) -> None:
+        with self._lock:
+            if self._last is not None:
+                wait = self.min_interval_s - (self._clock() - self._last)
+                if wait > 0:
+                    self._sleep(wait)
+            self._last = self._clock()
+
+
 class GeminiProvider:
-    """Implements `LLMProvider` over the Interactions API with a manual tool loop."""
+    """Implements `LLMProvider` over the Interactions API with a manual tool loop.
+
+    One instance holds the state of ONE conversation (the server-side interaction chain), so make
+    one per question or chat. Share a `Throttle` between instances that use the same key.
+    """
 
     is_mock = False
 
@@ -91,14 +119,15 @@ class GeminiProvider:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
         secrets: Sequence[str] = (),
+        throttle: Throttle | None = None,
     ) -> None:
         self.client = client
         self.model = model
         self.name = f"gemini:{model}"
         self.min_interval_s = min_interval_s
-        self._sleep, self._clock = sleep, clock
+        self._sleep = sleep
+        self._throttle = throttle or Throttle(min_interval_s, sleep, clock)
         self._secrets = [s for s in secrets if s]
-        self._last_call_at: float | None = None
         self._conv: tuple[str, str] | None = None  # (system, first user) of the live conversation
         self._synced = 0  # messages already known to the server, incl. its own reply
         self._last_id: str | None = None
@@ -141,13 +170,6 @@ class GeminiProvider:
 
     # --- calling --------------------------------------------------------------------------
 
-    def _throttle(self) -> None:
-        if self._last_call_at is not None:
-            wait = self.min_interval_s - (self._clock() - self._last_call_at)
-            if wait > 0:
-                self._sleep(wait)
-        self._last_call_at = self._clock()
-
     def _redact(self, text: str) -> str:
         for secret in self._secrets:
             text = text.replace(secret, "***")
@@ -156,7 +178,7 @@ class GeminiProvider:
     def _create(self, **kwargs: Any) -> Any:
         rate_tries = transient_tries = 0
         while True:
-            self._throttle()
+            self._throttle.wait()
             try:
                 interaction = self.client.interactions.create(**kwargs)
             except Exception as exc:  # the SDK's exception classes are not in the docs
@@ -213,12 +235,7 @@ class GeminiProvider:
         return ProviderResponse(content=text, tool_calls=tuple(calls))
 
 
-def build_gemini_provider() -> GeminiProvider:
-    """Factory for `--provider vista.copilot.gemini:build_gemini_provider`.
-
-    Environment: GEMINI_API_KEY (required, read by the SDK), VISTA_GEMINI_MODEL (default
-    gemini-3.5-flash-lite), VISTA_GEMINI_MIN_INTERVAL_S (default 4.5).
-    """
+def _settings_from_env() -> tuple[str, Any, str, float]:
     key = os.environ.get("GEMINI_API_KEY", "")
     if not key:
         raise ProviderError(
@@ -231,9 +248,27 @@ def build_gemini_provider() -> GeminiProvider:
         raise ProviderError(
             "the Google SDK is not installed. Run: uv sync --extra fastf1 --extra api --extra gemini"
         ) from exc
-    return GeminiProvider(
+    return (
+        key,
         genai.Client(),
         os.environ.get("VISTA_GEMINI_MODEL", DEFAULT_MODEL),
-        min_interval_s=float(os.environ.get("VISTA_GEMINI_MIN_INTERVAL_S", DEFAULT_MIN_INTERVAL_S)),
-        secrets=[key],
+        float(os.environ.get("VISTA_GEMINI_MIN_INTERVAL_S", DEFAULT_MIN_INTERVAL_S)),
     )
+
+
+def build_gemini_provider() -> GeminiProvider:
+    """Factory for `--provider vista.copilot.gemini:build_gemini_provider` (one conversation).
+
+    Environment: GEMINI_API_KEY (required, read by the SDK), VISTA_GEMINI_MODEL (default
+    gemini-3.5-flash-lite), VISTA_GEMINI_MIN_INTERVAL_S (default 4.5).
+    """
+    key, client, model, interval = _settings_from_env()
+    return GeminiProvider(client, model, min_interval_s=interval, secrets=[key])
+
+
+def build_gemini_factory() -> Callable[[], GeminiProvider]:
+    """For a server: returns a function that makes a fresh provider per chat. All of them share one
+    client and one throttle, so the free per-minute limit holds across concurrent chats."""
+    key, client, model, interval = _settings_from_env()
+    throttle = Throttle(interval)
+    return lambda: GeminiProvider(client, model, throttle=throttle, secrets=[key])
