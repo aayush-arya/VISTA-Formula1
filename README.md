@@ -31,6 +31,7 @@ PW_CHANNEL=chrome pnpm --filter @vista/web e2e   # browser tests using your inst
 pnpm --filter @vista/web storybook        # component catalogue on :6006
 uv run uvicorn vista_api.main:app --reload   # API on :8000
 uv run python scripts/run_eval.py         # ablation evaluation on the development races (stand-ins unless --provider)
+uv run python scripts/gemini_smoke.py     # 3 real requests: check a free Gemini key before a long run (see ADR 0013)
 docker compose -f infra/docker-compose.yml up --build   # api + web
 ```
 
