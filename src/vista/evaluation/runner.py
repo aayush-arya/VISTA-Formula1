@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -28,6 +29,7 @@ from vista.copilot.provider import LLMProvider
 from vista.copilot.rules import RuleIndex
 from vista.copilot.tools import ToolContext, Tools, build_registry
 from vista.evaluation.ablations import AblationConfig, EvalSettings
+from vista.evaluation.answer_cache import CachedAnswerer
 from vista.evaluation.answerers import (
     AgentAnswerer,
     Answerer,
@@ -76,6 +78,8 @@ class RunInputs:
     rules: RuleIndex | None = None
     rule_questions: list[EvalQuestion] = field(default_factory=list)
     synthetic: bool = False
+    cache_dir: Path | None = None  # resumable answers for a real provider
+    progress: Callable[[str], None] | None = None
 
 
 @dataclass
@@ -264,7 +268,13 @@ def run_evaluation(
     records: list[dict[str, Any]] = []
     for cfg in settings.ablations:
         answerer = build_answerer(cfg, tooling, dev_races, provider)
-        for q in questions:
+        if inputs.cache_dir is not None and provider is not None and cfg.kind == "llm":
+            scope = f"{cfg.key}|{','.join(cfg.tools)}|{cfg.guardrails}"
+            answerer = CachedAnswerer(answerer, inputs.cache_dir, provider.name, scope,
+                                      inputs.progress)
+        for i, q in enumerate(questions, 1):
+            if inputs.progress and i % 10 == 1:
+                inputs.progress(f"config {cfg.key}: question {i} of {len(questions)}")
             rec = answerer.answer(q)
             sc = score_answer(q, rec.text, rec.stop_reason, rec.tool_data, rec.prompt)
             records.append(_record(cfg, q, rec, sc))

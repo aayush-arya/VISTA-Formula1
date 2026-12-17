@@ -7,13 +7,20 @@ prediction tool on the other development races only.
 Without `--provider`, the language-model configurations use OFFLINE STAND-INS (a prior-only
 reference and a rule-based mock). That tests the pipeline and the metric; it says nothing about
 any language model. To evaluate a real model, pass `--provider package.module:factory`.
+
+With a real provider, finished answers are cached on disk, so a run that stops (daily request
+quota, closed laptop) continues from where it stopped when the same command is run again.
+Exit codes: 0 done, 2 refused or cannot start, 3 daily quota reached (run again later),
+4 provider error.
 """
 from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
+from vista.copilot.provider import ProviderError, QuotaExhaustedError
 from vista.copilot.rules import RuleIndex, load_chunks_json, load_local_corpus
 from vista.evaluation.ablations import load_settings
 from vista.evaluation.loaders import holdout_race, load_laps, load_provider
@@ -36,11 +43,15 @@ def main() -> int:
     p.add_argument("--rule-questions", type=Path, help="JSON file of rule questions with expected ids")
     p.add_argument("--synthetic", action="store_true", help="the laps are synthetic (labels the run)")
     p.add_argument("--out", type=Path, default=ROOT / "reports" / "eval")
+    p.add_argument("--per-kind", type=int, help="questions per kind per race (overrides the config; use a small number on a free request quota)")
+    p.add_argument("--cache-dir", type=Path, help="where finished answers are kept so a stopped run can resume (default: <out>/cache)")
     p.add_argument("--run-id")
     p.add_argument("--title")
     args = p.parse_args()
 
     settings = load_settings(args.config)
+    if args.per_kind:
+        settings = replace(settings, per_kind=args.per_kind)
     laps = load_laps(args.laps_dir)
     holdout = holdout_race(args.races_config)
     dev = [r for r in laps if r != holdout]
@@ -63,13 +74,30 @@ def main() -> int:
         chunks = load_chunks_json(corpus) if corpus else load_local_corpus(args.regulations)
         rules = RuleIndex(chunks) if chunks else None
         rule_qs = load_rule_questions(args.rule_questions, race_id=eval_races[0])
-    provider = load_provider(args.provider) if args.provider else None
+    try:
+        provider = load_provider(args.provider) if args.provider else None
+    except ProviderError as exc:
+        print(f"cannot start the provider: {exc}", file=sys.stderr)
+        return 2
     mode = "final" if args.final else "dev"
     run_id = args.run_id or f"{mode}-s{settings.seed}-{'model' if provider else 'offline'}"
-    result = run_evaluation(
-        RunInputs(laps, eval_races, holdout, args.final, rules, rule_qs, args.synthetic),
-        settings, provider=provider, run_id=run_id, title=args.title,
-    )
+    cache_dir = (args.cache_dir or args.out / "cache") if provider else None
+    progress = (lambda m: print(m, file=sys.stderr, flush=True)) if provider else None
+    try:
+        result = run_evaluation(
+            RunInputs(laps, eval_races, holdout, args.final, rules, rule_qs, args.synthetic,
+                      cache_dir, progress),
+            settings, provider=provider, run_id=run_id, title=args.title,
+        )
+    except QuotaExhaustedError as exc:
+        print(f"\nStopped: {exc}\nFinished answers are saved in {cache_dir}. Run the same "
+              "command again after the quota resets (midnight Pacific time) to continue.",
+              file=sys.stderr)
+        return 3
+    except ProviderError as exc:
+        print(f"\nStopped by a provider error: {exc}\nFinished answers are saved in "
+              f"{cache_dir}. Fix the cause and run the same command again.", file=sys.stderr)
+        return 4
     summary_path, records_path = write_run(result, args.out)
     print(format_table(result.summary))
     print(f"\nwrote {summary_path}\nwrote {records_path}")

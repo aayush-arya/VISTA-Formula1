@@ -107,3 +107,30 @@ def test_unknown_race_is_reported(laps_dir, tmp_path, monkeypatch, capsys):
                                        "--races-config", str(tmp_path / "none.yaml"),
                                        "--races", "nope", "--out", str(tmp_path / "o")])
     assert load_script().main() == 2 and "unknown races" in capsys.readouterr().err
+
+
+class _QuotaProvider:
+    name, is_mock = "quota-test", False
+
+    def complete(self, messages, tools):
+        from vista.copilot.provider import QuotaExhaustedError
+        raise QuotaExhaustedError("daily quota reached")
+
+
+def quota_factory():
+    return _QuotaProvider()
+
+
+def test_a_daily_quota_stop_exits_with_code_3_and_tells_the_user_how_to_resume(
+    laps_dir, tmp_path, capsys, monkeypatch
+):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent))
+    mod = load_script()
+    monkeypatch.setattr(sys, "argv", [
+        "run_eval", "--laps-dir", str(laps_dir), "--races-config", str(tmp_path / "none.yaml"),
+        "--out", str(tmp_path / "out"), "--per-kind", "2",
+        "--provider", "test_eval_cli:quota_factory",
+    ])
+    assert mod.main() == 3
+    err = capsys.readouterr().err
+    assert "Run the same command again" in err and "midnight Pacific" in err
