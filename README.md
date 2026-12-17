@@ -35,6 +35,19 @@ uv run python scripts/gemini_smoke.py     # 3 real requests: check a free Gemini
 docker compose -f infra/docker-compose.yml up --build   # api + web
 ```
 
+### Live model and local footage
+The app answers with the rule-based mock unless you choose a live model. To use the free Gemini
+tier, set the key in the same window that runs the API (never put it in a file):
+
+```powershell
+$env:GEMINI_API_KEY = Read-Host "Paste key"
+$env:VISTA_COPILOT_PROVIDER = "gemini"
+uv run uvicorn vista_api.main:app --reload
+```
+
+The chat panel then names the model and says what is sent to Google. See `docs/adr/0014`. To play
+your own clips, follow `docs/FOOTAGE.md`.
+
 Windows PowerShell uses the same commands. `make data` and `make baseline` remain for the data
 pipeline.
 
