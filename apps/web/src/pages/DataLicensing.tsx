@@ -41,7 +41,12 @@ export function DataLicensing() {
           </div>
         )}
         {data && (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={t("data.sourcesCaption")}
+            tabIndex={0}
+          >
             <table className="w-full text-left text-sm">
               <caption className="sr-only">{t("data.sourcesCaption")}</caption>
               <thead className="text-xs text-muted">

@@ -36,7 +36,7 @@ export function EvaluationTable({ rows }: { rows: Row[] }) {
   const showQuality = rows.some((r) => r.answered_rate !== null && r.answered_rate !== undefined);
   const th = "px-3 py-2 font-medium";
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" role="region" aria-label={t("eval.tableCaption")} tabIndex={0}>
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{t("eval.tableCaption")}</caption>
         <thead className="text-xs text-muted">

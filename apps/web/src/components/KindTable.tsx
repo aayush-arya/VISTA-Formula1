@@ -15,7 +15,7 @@ export function KindTable({ rows }: { rows: KindRow[] }) {
   const cell = (config: string, kind: string) =>
     rows.find((r) => r.config === config && r.kind === kind);
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" role="region" aria-label={t("eval.kindCaption")} tabIndex={0}>
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{t("eval.kindCaption")}</caption>
         <thead className="text-xs text-muted">

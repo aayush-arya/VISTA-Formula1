@@ -351,3 +351,15 @@ for (const path of ["/", "/library", `/races/${RACE.id}`, "/evaluation", "/model
     expect(results.violations).toEqual([]);
   });
 }
+
+// Tables scroll sideways on narrow screens; the scroll area must be reachable by keyboard.
+for (const path of ["/evaluation", "/data", `/races/${RACE.id}`]) {
+  test(`no axe violations on ${path} at a narrow width`, async ({ page }) => {
+    await page.setViewportSize({ width: 600, height: 900 });
+    await page.goto(path);
+    await page.getByRole("main").waitFor();
+    if (path.startsWith("/races/")) await page.getByRole("rowheader", { name: "ALP" }).waitFor();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
