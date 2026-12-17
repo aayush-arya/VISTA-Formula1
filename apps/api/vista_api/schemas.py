@@ -18,7 +18,14 @@ class ClipSummary(BaseModel):
     title: str
     start_lap: int
     end_lap: int
-    duration_s: float
+    duration_s: float = Field(description="Clip length in seconds; 0 when unknown (the player reads it)")
+    has_video: bool = Field(
+        default=False, description="True when a local video file is held for this clip"
+    )
+    lap_starts_s: list[float] | None = Field(
+        default=None,
+        description="Hand-annotated video time at which each lap from start_lap begins, if known",
+    )
 
 
 class RaceSummary(BaseModel):
@@ -186,9 +193,6 @@ class ChatRequest(BaseModel):
     lap: int = Field(ge=1)
     driver: str | None = Field(default=None, description="Driver code to focus on")
     question: str = Field(min_length=2, max_length=500)
-    provider: Literal["mock"] = Field(
-        default="mock", description="'mock' is a rule-based stand-in, not a language model"
-    )
 
 
 class TokenEventOut(BaseModel):
@@ -238,7 +242,33 @@ class DoneEventOut(BaseModel):
     is_mock: bool
 
 
+class ErrorEventOut(BaseModel):
+    """Sent instead of `done` when the language-model provider fails mid-answer."""
+
+    type: Literal["error"] = "error"
+    kind: Literal["quota", "provider"] = Field(
+        description="'quota' = the daily free quota is used up; 'provider' = any other failure"
+    )
+    message: str
+
+
+class CopilotInfo(BaseModel):
+    provider: Literal["mock", "gemini"]
+    model: str | None
+    is_mock: bool = Field(description="True for the rule-based stand-in, which is not a language model")
+    available: bool
+    detail: str | None = Field(default=None, description="Why it is unavailable; never contains a key")
+    sends_prompts_off_device: bool = Field(
+        description="True when questions and tool results are sent to a third-party API"
+    )
+
+
 ChatEvent = Annotated[
-    TokenEventOut | ToolCallEventOut | ToolResultEventOut | CitationEventOut | DoneEventOut,
+    TokenEventOut
+    | ToolCallEventOut
+    | ToolResultEventOut
+    | CitationEventOut
+    | DoneEventOut
+    | ErrorEventOut,
     Field(discriminator="type"),
 ]

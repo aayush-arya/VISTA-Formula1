@@ -6,10 +6,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 
-from vista_api.deps import get_repo, get_settings
+from vista_api.deps import get_repo
 from vista_api.repository import NotFoundError, Repository
 from vista_api.schemas import OverlayClip
-from vista_api.settings import Settings
 
 router = APIRouter(prefix="/video", tags=["video"])
 CLIP_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -30,10 +29,12 @@ def overlay(clip_id: str, repo: Annotated[Repository, Depends(get_repo)]) -> Ove
 
 
 @router.get("/{clip_id}/stream", response_class=FileResponse)
-def stream(clip_id: str, settings: Annotated[Settings, Depends(get_settings)]) -> FileResponse:
-    """Serve local footage from the git-ignored footage folder. 404 if the file is absent."""
+def stream(clip_id: str, repo: Annotated[Repository, Depends(get_repo)]) -> FileResponse:
+    """Serve a clip listed in the local footage manifest. Never serves anything else, and never in
+    demo mode. 404 if the clip or its file is absent."""
     _check(clip_id)
-    path = settings.footage_dir / f"{clip_id}.mp4"
-    if not path.is_file():
+    found = repo.clip_file(clip_id)
+    if found is None:
         raise HTTPException(status_code=404, detail="no local footage for this clip")
-    return FileResponse(path, media_type="video/mp4")
+    path, media_type = found
+    return FileResponse(path, media_type=media_type)  # supports Range requests, so seeking works

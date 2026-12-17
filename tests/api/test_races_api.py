@@ -62,12 +62,9 @@ def test_overlay_and_validation(client):
     assert client.get("/video/bad.id/overlay").status_code == 422
 
 
-def test_stream_serves_only_local_footage(client, tmp_path):
+def test_demo_mode_serves_no_footage(client):
+    # Real footage plays only in local mode, from the manifest (see test_footage_api.py).
     assert client.get("/video/demo-clip-1/stream").status_code == 404
-    (tmp_path / "demo-clip-1.mp4").write_bytes(b"not a real video")
-    settings = Settings("demo", ROOT / "demo_bundle", ROOT / "data" / "none", tmp_path)
-    app.dependency_overrides[get_settings] = lambda: settings
-    assert client.get("/video/demo-clip-1/stream").content == b"not a real video"
     assert client.get("/video/..%2Fsecret/stream").status_code in (404, 422)
 
 

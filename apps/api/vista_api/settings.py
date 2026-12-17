@@ -17,12 +17,16 @@ class Settings:
     configs_dir: Path = ROOT / "configs"  # data source and model registries
     regulations_dir: Path = ROOT / "data" / "regulations"  # git-ignored <season>.txt files
     eval_dir: Path = ROOT / "reports" / "eval"  # git-ignored saved evaluation runs
+    copilot_provider: str = "mock"  # "mock" (rule-based stand-in) or "gemini" (needs GEMINI_API_KEY)
 
     @classmethod
     def from_env(cls) -> Settings:
         mode = os.environ.get("VISTA_DATA_MODE", "demo")
         if mode not in ("demo", "local"):
             raise ValueError("VISTA_DATA_MODE must be 'demo' or 'local'")
+        provider = os.environ.get("VISTA_COPILOT_PROVIDER", "mock")
+        if provider not in ("mock", "gemini"):
+            raise ValueError("VISTA_COPILOT_PROVIDER must be 'mock' or 'gemini'")
         return cls(
             data_mode=mode,
             demo_dir=Path(os.environ.get("VISTA_DEMO_DIR", ROOT / "demo_bundle")),
@@ -31,4 +35,5 @@ class Settings:
             configs_dir=Path(os.environ.get("VISTA_CONFIGS_DIR", ROOT / "configs")),
             regulations_dir=Path(os.environ.get("VISTA_REGULATIONS_DIR", ROOT / "data" / "regulations")),
             eval_dir=Path(os.environ.get("VISTA_EVAL_DIR", ROOT / "reports" / "eval")),
+            copilot_provider=provider,
         )

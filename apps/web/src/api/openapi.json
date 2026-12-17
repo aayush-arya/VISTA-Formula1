@@ -20,13 +20,6 @@
             "title": "Lap",
             "type": "integer"
           },
-          "provider": {
-            "const": "mock",
-            "default": "mock",
-            "description": "'mock' is a rule-based stand-in, not a language model",
-            "title": "Provider",
-            "type": "string"
-          },
           "question": {
             "maxLength": 500,
             "minLength": 2,
@@ -88,6 +81,7 @@
       "ClipSummary": {
         "properties": {
           "duration_s": {
+            "description": "Clip length in seconds; 0 when unknown (the player reads it)",
             "title": "Duration S",
             "type": "number"
           },
@@ -95,9 +89,30 @@
             "title": "End Lap",
             "type": "integer"
           },
+          "has_video": {
+            "default": false,
+            "description": "True when a local video file is held for this clip",
+            "title": "Has Video",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "lap_starts_s": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hand-annotated video time at which each lap from start_lap begins, if known",
+            "title": "Lap Starts S"
           },
           "start_lap": {
             "title": "Start Lap",
@@ -116,6 +131,64 @@
           "duration_s"
         ],
         "title": "ClipSummary",
+        "type": "object"
+      },
+      "CopilotInfo": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it is unavailable; never contains a key",
+            "title": "Detail"
+          },
+          "is_mock": {
+            "description": "True for the rule-based stand-in, which is not a language model",
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider": {
+            "enum": [
+              "mock",
+              "gemini"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "sends_prompts_off_device": {
+            "description": "True when questions and tool results are sent to a third-party API",
+            "title": "Sends Prompts Off Device",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "is_mock",
+          "available",
+          "sends_prompts_off_device"
+        ],
+        "title": "CopilotInfo",
         "type": "object"
       },
       "DataSource": {
@@ -319,6 +392,36 @@
           "estimated"
         ],
         "title": "DriverStateOut",
+        "type": "object"
+      },
+      "ErrorEventOut": {
+        "description": "Sent instead of `done` when the language-model provider fails mid-answer.",
+        "properties": {
+          "kind": {
+            "description": "'quota' = the daily free quota is used up; 'provider' = any other failure",
+            "enum": [
+              "quota",
+              "provider"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "message"
+        ],
+        "title": "ErrorEventOut",
         "type": "object"
       },
       "ErrorShare": {
@@ -1337,6 +1440,7 @@
                     "mapping": {
                       "citation": "#/components/schemas/CitationEventOut",
                       "done": "#/components/schemas/DoneEventOut",
+                      "error": "#/components/schemas/ErrorEventOut",
                       "token": "#/components/schemas/TokenEventOut",
                       "tool_call": "#/components/schemas/ToolCallEventOut",
                       "tool_result": "#/components/schemas/ToolResultEventOut"
@@ -1358,13 +1462,16 @@
                     },
                     {
                       "$ref": "#/components/schemas/DoneEventOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorEventOut"
                     }
                   ],
                   "title": "Response 200 Chat Copilot Chat Post"
                 }
               }
             },
-            "description": "Streams server-sent events. Each event has an SSE `event:` name equal to its `type` (token, tool_call, tool_result, citation, done) and a JSON `data:` line shaped like the ChatEvent schema. A run always ends with exactly one `done` event. With the 'mock' provider the answer is assembled from tool results by rules; it is not written by a language model."
+            "description": "Streams server-sent events. Each event has an SSE `event:` name equal to its `type` (token, tool_call, tool_result, citation, done, error) and a JSON `data:` line shaped like the ChatEvent schema. A run ends with exactly one `done` event, or with one `error` event if the language-model provider failed. With the 'mock' provider the answer is assembled from tool results by rules; it is not written by a language model. The provider is chosen on the server (GET /copilot/info), never by the request."
           },
           "422": {
             "content": {
@@ -1378,6 +1485,27 @@
           }
         },
         "summary": "Ask the copilot (server-sent events)",
+        "tags": [
+          "copilot"
+        ]
+      }
+    },
+    "/copilot/info": {
+      "get": {
+        "operationId": "info_copilot_info_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Which provider answers chats",
         "tags": [
           "copilot"
         ]
@@ -1679,7 +1807,7 @@
     },
     "/video/{clip_id}/stream": {
       "get": {
-        "description": "Serve local footage from the git-ignored footage folder. 404 if the file is absent.",
+        "description": "Serve a clip listed in the local footage manifest. Never serves anything else, and never in\ndemo mode. 404 if the clip or its file is absent.",
         "operationId": "stream_video__clip_id__stream_get",
         "parameters": [
           {
