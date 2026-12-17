@@ -1,7 +1,39 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import { t } from "../i18n";
+import type { CopilotInfo, ProviderState } from "../lib/chat";
 import { ChatPanel } from "./ChatPanel";
+
+const INFO: CopilotInfo = {
+  provider: "mock",
+  model: null,
+  is_mock: true,
+  available: true,
+  detail: null,
+  sends_prompts_off_device: false,
+};
+const MOCK: ProviderState = { status: "ready", info: INFO };
+const LIVE: ProviderState = {
+  status: "ready",
+  info: {
+    ...INFO,
+    provider: "gemini",
+    model: "gemini-3.5-flash-lite",
+    is_mock: false,
+    sends_prompts_off_device: true,
+  },
+};
+const UNAVAILABLE: ProviderState = {
+  status: "ready",
+  info: {
+    ...INFO,
+    provider: "gemini",
+    is_mock: false,
+    available: false,
+    detail: "GEMINI_API_KEY is not set.",
+    sends_prompts_off_device: true,
+  },
+};
 
 // Hand-written SSE fixtures shaped like the API's events. The text and rule are SYNTHETIC.
 const sse = (event: string, data: object) =>
@@ -60,7 +92,7 @@ const ask = (text: string) => {
 afterEach(() => vi.unstubAllGlobals());
 
 test("the panel says it is a mock and offers suggested questions", () => {
-  render(<ChatPanel raceId="R" lap={10} driver="BRV" />);
+  render(<ChatPanel raceId="R" lap={10} driver="BRV" provider={MOCK} />);
   expect(screen.getByText(t("chat.mockBadge"))).toBeInTheDocument();
   expect(screen.getByText(t("chat.mockNote"))).toBeInTheDocument();
   expect(screen.getByText(t("chat.emptyTitle"))).toBeInTheDocument();
@@ -71,7 +103,7 @@ test("the panel says it is a mock and offers suggested questions", () => {
 test("a streamed answer shows its tool call, a working citation and the provider line", async () => {
   const fetchMock = streamingFetch(OK_STREAM);
   vi.stubGlobal("fetch", fetchMock);
-  render(<ChatPanel raceId="R" lap={10} driver="BRV" />);
+  render(<ChatPanel raceId="R" lap={10} driver="BRV" provider={MOCK} />);
   ask("Can cars overtake behind the safety car?");
 
   const chip = await screen.findByRole("button", { name: new RegExp(`Rule ${RULE}`) });
@@ -94,14 +126,13 @@ test("a streamed answer shows its tool call, a working citation and the provider
     lap: 10,
     driver: "BRV",
     question: "Can cars overtake behind the safety car?",
-    provider: "mock",
   });
 });
 
 test("a suggestion click sends that question", async () => {
   const fetchMock = streamingFetch(OK_STREAM);
   vi.stubGlobal("fetch", fetchMock);
-  render(<ChatPanel raceId="R" lap={3} />);
+  render(<ChatPanel raceId="R" lap={3} provider={MOCK} />);
   fireEvent.click(screen.getByRole("button", { name: t("chat.suggest1") }));
   await screen.findByText(/Not allowed/);
   const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
@@ -118,7 +149,7 @@ test("an abstained answer is marked as withheld", async () => {
     is_mock: true,
   });
   vi.stubGlobal("fetch", streamingFetch(stream));
-  render(<ChatPanel raceId="R" lap={1} />);
+  render(<ChatPanel raceId="R" lap={1} provider={MOCK} />);
   ask("What is it?");
   expect(await screen.findByText(t("chat.abstained"))).toBeInTheDocument();
   expect(screen.getByText(/can't give a supported answer/)).toBeInTheDocument();
@@ -126,7 +157,7 @@ test("an abstained answer is marked as withheld", async () => {
 
 test("an HTTP error becomes a visible, retryable error state", async () => {
   vi.stubGlobal("fetch", streamingFetch("", 500));
-  render(<ChatPanel raceId="R" lap={1} />);
+  render(<ChatPanel raceId="R" lap={1} provider={MOCK} />);
   ask("Hello there");
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(t("chat.error"));
@@ -136,14 +167,14 @@ test("an HTTP error becomes a visible, retryable error state", async () => {
 
 test("a stream that ends before done is reported, not left hanging", async () => {
   vi.stubGlobal("fetch", streamingFetch(sse("token", { text: "partial" })));
-  render(<ChatPanel raceId="R" lap={1} />);
+  render(<ChatPanel raceId="R" lap={1} provider={MOCK} />);
   ask("Hello there");
   expect(await screen.findByRole("alert")).toHaveTextContent("ended early");
 });
 
 test("send needs a real question, and clearing resets the conversation", async () => {
   vi.stubGlobal("fetch", streamingFetch(OK_STREAM));
-  render(<ChatPanel raceId="R" lap={1} />);
+  render(<ChatPanel raceId="R" lap={1} provider={MOCK} />);
   const send = screen.getByRole("button", { name: t("chat.send") });
   expect(send).toBeDisabled();
   fireEvent.change(screen.getByLabelText(t("chat.ask")), { target: { value: "x" } });
@@ -152,4 +183,54 @@ test("send needs a real question, and clearing resets the conversation", async (
   await screen.findByText(/Not allowed/);
   fireEvent.click(screen.getByRole("button", { name: t("chat.reset") }));
   expect(screen.getByText(t("chat.emptyTitle"))).toBeInTheDocument();
+});
+
+test("a live model is named, and the panel says where the prompts go", () => {
+  render(<ChatPanel raceId="R" lap={1} provider={LIVE} />);
+  expect(screen.getByText("gemini-3.5-flash-lite")).toBeInTheDocument();
+  expect(screen.getByText(/sent to Google/)).toBeInTheDocument();
+  expect(screen.queryByText(t("chat.mockBadge"))).not.toBeInTheDocument();
+});
+
+test("an unconfigured live model shows the reason and blocks sending", () => {
+  const fetchMock = streamingFetch(OK_STREAM);
+  vi.stubGlobal("fetch", fetchMock);
+  render(<ChatPanel raceId="R" lap={1} provider={UNAVAILABLE} />);
+  expect(screen.getByText(t("chat.unavailable"))).toBeInTheDocument();
+  expect(screen.getByText(/GEMINI_API_KEY is not set/)).toBeInTheDocument();
+  expect(screen.getByLabelText(t("chat.ask"))).toBeDisabled();
+  expect(screen.getByRole("button", { name: t("chat.suggest1") })).toBeDisabled();
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("while the provider is unknown the panel says so and does not claim a mock", () => {
+  const { rerender } = render(<ChatPanel raceId="R" lap={1} provider={{ status: "loading" }} />);
+  expect(screen.getByText(t("chat.checking"))).toBeInTheDocument();
+  expect(screen.queryByText(t("chat.mockBadge"))).not.toBeInTheDocument();
+  rerender(<ChatPanel raceId="R" lap={1} provider={{ status: "error" }} />);
+  expect(screen.getByText(t("chat.unknown"))).toBeInTheDocument();
+});
+
+test("a provider error event becomes a visible error and keeps the tool steps", async () => {
+  const stream =
+    sse("tool_call", { id: "c1", name: "get_race_state", arguments: { lap: 1 } }) +
+    sse("error", { kind: "quota", message: "Daily free quota reached. Try again after midnight." });
+  vi.stubGlobal("fetch", streamingFetch(stream));
+  render(<ChatPanel raceId="R" lap={1} provider={LIVE} />);
+  ask("Hello there");
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(t("chat.error"));
+  expect(alert).toHaveTextContent("Daily free quota reached");
+  expect(screen.getByText("get_race_state")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByLabelText(t("chat.ask"))).not.toBeDisabled());
+});
+
+test("the server's own reason is shown when a request is refused", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ detail: "Key is not set." }), { status: 503 })),
+  );
+  render(<ChatPanel raceId="R" lap={1} provider={LIVE} />);
+  ask("Hello there");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Key is not set.");
 });

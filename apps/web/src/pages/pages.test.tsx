@@ -24,7 +24,14 @@ const RACE = {
   source: "synthetic",
   is_demo: true,
   clips: [
-    { id: "demo-clip-1", title: "Synthetic overlay clip", start_lap: 1, end_lap: 3, duration_s: 3 },
+    {
+      id: "demo-clip-1",
+      title: "Synthetic overlay clip",
+      start_lap: 1,
+      end_lap: 3,
+      duration_s: 3,
+      has_video: false,
+    },
   ],
 };
 const OVERLAY = {

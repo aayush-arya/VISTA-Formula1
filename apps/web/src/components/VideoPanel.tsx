@@ -1,11 +1,12 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useOverlay } from "../api/hooks";
 import type { components } from "../api/schema";
 import silhouette from "../assets/driver-silhouette.png";
 import { t } from "../i18n";
 import { driverColor } from "../lib/colors";
 import { fmtClock } from "../lib/format";
-import { drawFrame, firstTimeOfLap, frameAt } from "../lib/overlay";
+import { drawFrame, frameAt } from "../lib/overlay";
+import { buildTimeline } from "../lib/timeline";
 import { FlagPill } from "./FlagPill";
 import { Icon } from "./Icon";
 import { Panel } from "./Panel";
@@ -13,6 +14,8 @@ import { EmptyState, ErrorState, Skeleton } from "./states";
 
 type Clip = components["schemas"]["ClipSummary"];
 const SPEEDS = [0.5, 1, 2] as const;
+/** The video may drift this far from the page clock before the page forces a seek. */
+const SEEK_TOLERANCE_S = 0.3;
 
 function useImage(src: string) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -36,7 +39,11 @@ type Props = {
   children?: ReactNode;
 };
 
-/** Placeholder video stage with overlay boxes drawn on a canvas, driven by the overlay JSON. */
+/**
+ * The replay stage. A clip with local footage plays in a real video element; a demo clip shows a
+ * synthetic placeholder. Either way overlay boxes (when there are any) are drawn on a canvas, and
+ * the page's lap and the clip's time stay linked when the clip knows where its laps begin.
+ */
 export function VideoPanel({
   clip,
   lap,
@@ -47,9 +54,14 @@ export function VideoPanel({
   onTogglePlay,
   children,
 }: Props) {
+  const hasVideo = clip?.has_video === true;
   const overlay = useOverlay(clip?.id);
   const frames = overlay.data?.frames;
-  const duration = frames?.at(-1)?.t ?? 0;
+  const timeline = useMemo(() => (clip ? buildTimeline(clip, frames) : undefined), [clip, frames]);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [mediaDuration, setMediaDuration] = useState(0);
+  const [failedClip, setFailedClip] = useState<string>();
+  const duration = clip?.duration_s || mediaDuration || frames?.at(-1)?.t || 0;
   const [time, setTime] = useState(0);
   const [speed, setSpeed] = useState<number>(1);
   const frame = frames ? frameAt(frames, time) : undefined;
@@ -57,11 +69,30 @@ export function VideoPanel({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const toggle = useRef(onTogglePlay);
+  useEffect(() => {
+    toggle.current = onTogglePlay;
+  });
+  const videoFailed = hasVideo && failedClip === clip?.id;
 
-  // Playback clock.
+  // Playback clock: the video element's own clock for footage, a timer for the synthetic clip.
   useEffect(() => {
     if (!playing || duration === 0) return;
+    const video = hasVideo ? videoRef.current : null;
     let raf = 0;
+    if (video) {
+      video.playbackRate = speed;
+      void Promise.resolve(video.play()).catch(() => toggle.current()); // blocked or undecodable
+      const tick = () => {
+        setTime(video.currentTime);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      return () => {
+        cancelAnimationFrame(raf);
+        video.pause();
+      };
+    }
     let last = performance.now();
     const tick = (now: number) => {
       const dt = (now - last) / 1000;
@@ -71,7 +102,7 @@ export function VideoPanel({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, duration]);
+  }, [playing, speed, duration, hasVideo]);
 
   // Pause at the end of the clip.
   useEffect(() => {
@@ -79,21 +110,28 @@ export function VideoPanel({
   }, [playing, duration, time, onTogglePlay]);
 
   // Clip -> page: while playing, the page lap follows the clip.
-  const frameLap = frame?.lap;
+  const clipLap = timeline?.lapAt(time);
   useEffect(() => {
-    if (playing && frameLap !== undefined) onLapChange(frameLap);
-  }, [playing, frameLap, onLapChange]);
+    if (playing && clipLap !== undefined) onLapChange(clipLap);
+  }, [playing, clipLap, onLapChange]);
 
   // Page -> clip: scrubbing the lap seeks the clip to the start of that lap. Done during render
   // (not in an effect) so the seek and the new lap land in the same frame.
-  const [seen, setSeen] = useState({ lap, frames });
-  if (seen.lap !== lap || seen.frames !== frames) {
-    setSeen({ lap, frames });
-    if (frames && frameAt(frames, time)?.lap !== lap) {
-      const target = firstTimeOfLap(frames, lap);
+  const [seen, setSeen] = useState({ lap, timeline });
+  if (seen.lap !== lap || seen.timeline !== timeline) {
+    setSeen({ lap, timeline });
+    if (timeline && timeline.lapAt(time) !== lap) {
+      const target = timeline.timeOfLap(lap);
       if (target !== undefined) setTime(target);
     }
   }
+
+  // The page clock is the source of truth: move the video when the page seeks it. While playing
+  // the page clock follows the video, so this stays a no-op.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && Math.abs(video.currentTime - time) > SEEK_TOLERANCE_S) video.currentTime = time;
+  }, [time]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -107,7 +145,7 @@ export function VideoPanel({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [clip?.id, overlay.isSuccess]);
+  }, [clip?.id, overlay.isSuccess, hasVideo, videoFailed]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -140,48 +178,83 @@ export function VideoPanel({
     );
   }
 
+  const showStage = hasVideo ? !videoFailed : Boolean(frame);
+  const stageNote = !hasVideo
+    ? t("video.note")
+    : frame
+      ? (overlay.data?.note ?? t("video.noteLocal"))
+      : t("video.noOverlay");
+
   return (
     <Panel
       title={t("video.title")}
       right={
         <span className="flex items-center gap-3">
-          <span className="hidden text-[11px] text-muted sm:inline">{t("video.source")}</span>
+          <span className="hidden text-[11px] text-muted sm:inline">
+            {hasVideo ? t("video.sourceLocal") : t("video.source")}
+          </span>
           {frame && <FlagPill flag={frame.flag} />}
         </span>
       }
     >
-      {overlay.isPending && <Skeleton className="h-[300px] rounded-none" />}
-      {overlay.error && (
+      {!hasVideo && overlay.isPending && <Skeleton className="h-[300px] rounded-none" />}
+      {!hasVideo && overlay.error && (
         <div className="p-4">
           <ErrorState message={overlay.error.message} onRetry={() => void overlay.refetch()} />
         </div>
       )}
-      {frame && (
-        <div ref={stageRef} className="video-stage">
-          <div
-            role="img"
-            aria-label={t("video.frameLabel", {
-              lap: frame.lap,
-              flag: frame.flag,
-              cars: frame.boxes.length,
-            })}
-            className="absolute inset-0"
-          >
-            <canvas ref={canvasRef} aria-hidden="true" className="h-full w-full" />
-          </div>
+      {videoFailed && (
+        <div className="p-4">
+          <ErrorState message={t("video.error")} onRetry={() => setFailedClip(undefined)} />
+        </div>
+      )}
+      {showStage && (
+        <div ref={stageRef} className="video-stage" data-real={hasVideo || undefined}>
+          {hasVideo && (
+            <video
+              ref={videoRef}
+              src={`/api/video/${encodeURIComponent(clip.id)}/stream`}
+              aria-label={t("video.mediaLabel", { title: clip.title })}
+              className="absolute inset-0 h-full w-full bg-black object-contain"
+              preload="metadata"
+              playsInline
+              muted
+              onLoadedMetadata={(e) => {
+                const d = e.currentTarget.duration;
+                if (Number.isFinite(d)) setMediaDuration(d);
+              }}
+              onEnded={() => {
+                if (playing) onTogglePlay();
+              }}
+              onError={() => setFailedClip(clip.id)}
+            />
+          )}
+          {frame && (
+            <div
+              role="img"
+              aria-label={t("video.frameLabel", {
+                lap: frame.lap,
+                flag: frame.flag,
+                cars: frame.boxes.length,
+              })}
+              className="absolute inset-0"
+            >
+              <canvas ref={canvasRef} aria-hidden="true" className="h-full w-full" />
+            </div>
+          )}
           <div className="absolute bottom-3 left-3 rounded bg-black/75 px-2 py-1 text-[11px] text-white/80">
-            {t("video.note")}
+            {stageNote}
           </div>
           <div className="absolute right-3 top-3 border-l-2 border-accent bg-black/80 px-3 py-1.5 text-white">
             <small className="block text-[11px] text-white/70">{t("replay.lap")}</small>
             <b className="num text-lg">
-              {frame.lap}{" "}
+              {clipLap ?? lap}{" "}
               <i className="text-xs font-normal not-italic text-white/70">/ {totalLaps}</i>
             </b>
           </div>
         </div>
       )}
-      {frames && (
+      {(frames || (hasVideo && !videoFailed)) && (
         <div className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2">
           <button
             type="button"
@@ -197,6 +270,9 @@ export function VideoPanel({
           <span className="text-xs text-muted">
             {t("video.clipRange", { from: clip.start_lap, to: clip.end_lap })}
           </span>
+          {hasVideo && !timeline && (
+            <span className="text-xs text-warning">{t("video.noSync")}</span>
+          )}
           <button
             type="button"
             onClick={() =>

@@ -11,7 +11,14 @@ const RACE = {
   source: "synthetic",
   is_demo: true,
   clips: [
-    { id: "demo-clip-1", title: "Synthetic overlay clip", start_lap: 1, end_lap: 3, duration_s: 3 },
+    {
+      id: "demo-clip-1",
+      title: "Synthetic overlay clip",
+      start_lap: 1,
+      end_lap: 3,
+      duration_s: 3,
+      has_video: false,
+    },
   ],
 };
 const OVERLAY = {
@@ -215,6 +222,16 @@ async function mockApi(page: Page) {
     let status = 404;
     if (path === "/health") {
       body = { status: "ok", version: "test", data_mode: "demo", is_demo: true };
+      status = 200;
+    } else if (path === "/copilot/info") {
+      body = {
+        provider: "mock",
+        model: null,
+        is_mock: true,
+        available: true,
+        detail: null,
+        sends_prompts_off_device: false,
+      };
       status = 200;
     } else if (path === "/video/demo-clip-1/overlay") {
       body = OVERLAY;

@@ -148,6 +148,15 @@ export const en = {
   "video.title": "Replay video",
   "video.source": "Synthetic placeholder video",
   "video.note": "Synthetic demo visual, no broadcast footage",
+  "library.clipLocal": "Local footage",
+  "video.sourceLocal": "Local footage, never distributed",
+  "video.noteLocal": "Detections from this local clip",
+  "video.noOverlay": "No detections for this clip yet. Perception runs in a later phase.",
+  "video.noSync":
+    "No lap annotation, so the video and the lap slider are not linked. Add lap_starts_s to the footage manifest.",
+  "video.error":
+    "The video could not be played. Check that the file exists and is H.264 MP4 or WebM.",
+  "video.mediaLabel": "Race footage: {title}",
   "video.none": "No video clip for this race",
   "video.noneHint": "Clips come from the demo bundle or a local, git-ignored footage folder.",
   "video.play": "Play",
@@ -170,6 +179,14 @@ export const en = {
   "chat.mockBadge": "Mock, not an LLM",
   "chat.mockNote":
     "This copilot is a rule-based stand-in. It picks tools from keywords and writes answers from their results; no language model is involved.",
+  "chat.checking": "Checking provider",
+  "chat.unknown": "Provider unknown",
+  "chat.unknownNote":
+    "Could not read which model answers. Every answer is still checked: numbers must come from a tool result and citations from retrieved rules.",
+  "chat.unavailable": "Not configured",
+  "chat.unavailableNote": "The live model is selected but cannot be used: {detail}",
+  "chat.liveNote":
+    "Answers are written by {model} on a free API quota. Your question and the tool results (lap data and rule text) are sent to Google, which may use free-tier prompts to improve its products. Every number and citation is checked before an answer is shown.",
   "chat.context": "Grounded on lap {lap}{driver}",
   "chat.contextDriver": " and driver {driver}",
   "chat.log": "Conversation with the copilot",

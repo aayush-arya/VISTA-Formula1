@@ -6,7 +6,13 @@ export type ChatEvent =
   | S["ToolCallEventOut"]
   | S["ToolResultEventOut"]
   | S["CitationEventOut"]
-  | S["DoneEventOut"];
+  | S["DoneEventOut"]
+  | S["ErrorEventOut"];
+
+export type CopilotInfo = S["CopilotInfo"];
+/** What the chat panel knows about the provider that answers. */
+export type ProviderState =
+  { status: "loading" } | { status: "error" } | { status: "ready"; info: CopilotInfo };
 
 export type ToolStep = {
   id: string;
@@ -37,7 +43,7 @@ export const newAssistant = (id: string): AssistantMessage => ({
   status: "streaming",
 });
 
-const EVENT_TYPES = new Set(["token", "tool_call", "tool_result", "citation", "done"]);
+const EVENT_TYPES = new Set(["token", "tool_call", "tool_result", "citation", "done", "error"]);
 
 /** Parse one SSE `data:` payload. Returns undefined for anything that is not a known event. */
 export function parseChatEvent(data: string): ChatEvent | undefined {
@@ -74,5 +80,7 @@ export function applyEvent(msg: AssistantMessage, event: ChatEvent): AssistantMe
         : { ...msg, citations: [...msg.citations, event] };
     case "done":
       return { ...msg, text: event.answer, status: "done", done: event };
+    case "error":
+      return { ...msg, status: "error", error: event.message };
   }
 }

@@ -242,6 +242,15 @@
   height: 100%;
   background: linear-gradient(to bottom, var(--color-accent), transparent 70%);
 }
+/* Real footage replaces the synthetic placeholder stage, so drop its fake road and stripe. */
+.video-stage[data-real] {
+  background: #000;
+  box-shadow: none;
+}
+.video-stage[data-real]::before,
+.video-stage[data-real]::after {
+  display: none;
+}
 @media (max-width: 767px) {
   .video-stage {
     height: 230px;

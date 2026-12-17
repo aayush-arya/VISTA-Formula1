@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/copilot/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which provider answers chats */
+        get: operations["info_copilot_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/sources": {
         parameters: {
             query?: never;
@@ -169,7 +186,8 @@ export interface paths {
         };
         /**
          * Stream
-         * @description Serve local footage from the git-ignored footage folder. 404 if the file is absent.
+         * @description Serve a clip listed in the local footage manifest. Never serves anything else, and never in
+         *     demo mode. 404 if the clip or its file is absent.
          */
         get: operations["stream_video__clip_id__stream_get"];
         put?: never;
@@ -193,13 +211,6 @@ export interface components {
             driver?: string | null;
             /** Lap */
             lap: number;
-            /**
-             * Provider
-             * @description 'mock' is a rule-based stand-in, not a language model
-             * @default mock
-             * @constant
-             */
-            provider: "mock";
             /** Question */
             question: string;
             /** Race Id */
@@ -225,16 +236,57 @@ export interface components {
         };
         /** ClipSummary */
         ClipSummary: {
-            /** Duration S */
+            /**
+             * Duration S
+             * @description Clip length in seconds; 0 when unknown (the player reads it)
+             */
             duration_s: number;
             /** End Lap */
             end_lap: number;
+            /**
+             * Has Video
+             * @description True when a local video file is held for this clip
+             * @default false
+             */
+            has_video: boolean;
             /** Id */
             id: string;
+            /**
+             * Lap Starts S
+             * @description Hand-annotated video time at which each lap from start_lap begins, if known
+             */
+            lap_starts_s?: number[] | null;
             /** Start Lap */
             start_lap: number;
             /** Title */
             title: string;
+        };
+        /** CopilotInfo */
+        CopilotInfo: {
+            /** Available */
+            available: boolean;
+            /**
+             * Detail
+             * @description Why it is unavailable; never contains a key
+             */
+            detail?: string | null;
+            /**
+             * Is Mock
+             * @description True for the rule-based stand-in, which is not a language model
+             */
+            is_mock: boolean;
+            /** Model */
+            model: string | null;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "mock" | "gemini";
+            /**
+             * Sends Prompts Off Device
+             * @description True when questions and tool results are sent to a third-party API
+             */
+            sends_prompts_off_device: boolean;
         };
         /** DataSource */
         DataSource: {
@@ -309,6 +361,25 @@ export interface components {
             position: number;
             /** Tyre Life */
             tyre_life: number | null;
+        };
+        /**
+         * ErrorEventOut
+         * @description Sent instead of `done` when the language-model provider fails mid-answer.
+         */
+        ErrorEventOut: {
+            /**
+             * Kind
+             * @description 'quota' = the daily free quota is used up; 'provider' = any other failure
+             * @enum {string}
+             */
+            kind: "quota" | "provider";
+            /** Message */
+            message: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "error";
         };
         /** ErrorShare */
         ErrorShare: {
@@ -704,13 +775,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Streams server-sent events. Each event has an SSE `event:` name equal to its `type` (token, tool_call, tool_result, citation, done) and a JSON `data:` line shaped like the ChatEvent schema. A run always ends with exactly one `done` event. With the 'mock' provider the answer is assembled from tool results by rules; it is not written by a language model. */
+            /** @description Streams server-sent events. Each event has an SSE `event:` name equal to its `type` (token, tool_call, tool_result, citation, done, error) and a JSON `data:` line shaped like the ChatEvent schema. A run ends with exactly one `done` event, or with one `error` event if the language-model provider failed. With the 'mock' provider the answer is assembled from tool results by rules; it is not written by a language model. The provider is chosen on the server (GET /copilot/info), never by the request. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenEventOut"] | components["schemas"]["ToolCallEventOut"] | components["schemas"]["ToolResultEventOut"] | components["schemas"]["CitationEventOut"] | components["schemas"]["DoneEventOut"];
+                    "application/json": components["schemas"]["TokenEventOut"] | components["schemas"]["ToolCallEventOut"] | components["schemas"]["ToolResultEventOut"] | components["schemas"]["CitationEventOut"] | components["schemas"]["DoneEventOut"] | components["schemas"]["ErrorEventOut"];
                 };
             };
             /** @description Validation Error */
@@ -720,6 +791,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    info_copilot_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotInfo"];
                 };
             };
         };

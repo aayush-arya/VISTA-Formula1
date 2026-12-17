@@ -12,6 +12,20 @@ import { parseSse } from "../lib/sse";
 type ChatRequest = components["schemas"]["ChatRequest"];
 export type CopilotContext = { raceId: string; lap: number; driver?: string };
 
+/** The server's own reason (for example a missing key) when it gave one, else the HTTP status. */
+async function failureMessage(res: Response): Promise<string> {
+  try {
+    const body: unknown = await res.json();
+    if (typeof body === "object" && body !== null && "detail" in body) {
+      const detail = (body as { detail: unknown }).detail;
+      if (typeof detail === "string" && detail !== "") return detail;
+    }
+  } catch {
+    // not JSON: fall back to the status
+  }
+  return `Request failed (HTTP ${res.status})`;
+}
+
 /**
  * Chat with the copilot over server-sent events. The request body type comes from the generated
  * OpenAPI schema; the stream is read with fetch because EventSource cannot POST.
@@ -50,7 +64,6 @@ export function useCopilotChat(context: CopilotContext) {
         lap: context.lap,
         driver: context.driver ?? null,
         question: text,
-        provider: "mock",
       };
       try {
         const res = await fetch("/api/copilot/chat", {
@@ -59,7 +72,7 @@ export function useCopilotChat(context: CopilotContext) {
           body: JSON.stringify(body),
           signal: controller.signal,
         });
-        if (!res.ok || !res.body) throw new Error(`Request failed (HTTP ${res.status})`);
+        if (!res.ok || !res.body) throw new Error(await failureMessage(res));
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
@@ -72,7 +85,7 @@ export function useCopilotChat(context: CopilotContext) {
           for (const m of parsed.messages) {
             const event = parseChatEvent(m.data);
             if (!event) continue;
-            if (event.type === "done") finished = true;
+            if (event.type === "done" || event.type === "error") finished = true;
             updateAssistant(assistantId, (msg) => applyEvent(msg, event));
           }
         }

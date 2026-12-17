@@ -38,10 +38,16 @@ export function ClipList({ race }: { race: Race | undefined }) {
                   <b className="block text-sm font-medium">{clip.title}</b>
                   <small className="text-xs text-muted">
                     {t("library.laps.range", { from: clip.start_lap, to: clip.end_lap })} ·{" "}
-                    {race.is_demo ? t("library.clipDemo") : t("video.title")}
+                    {race.is_demo
+                      ? t("library.clipDemo")
+                      : clip.has_video
+                        ? t("library.clipLocal")
+                        : t("video.title")}
                   </small>
                 </span>
-                <span className="num text-xs text-muted">{fmtClock(clip.duration_s)}</span>
+                <span className="num text-xs text-muted">
+                  {clip.duration_s > 0 ? fmtClock(clip.duration_s) : "—"}
+                </span>
                 <Icon name="arrow" size={16} />
               </Link>
             </li>

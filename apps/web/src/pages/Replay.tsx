@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { useRaceState, useRaces } from "../api/hooks";
+import { useCopilotInfo, useRaceState, useRaces } from "../api/hooks";
 import { ChatPanel } from "../components/ChatPanel";
 import { FlagPill } from "../components/FlagPill";
 import { LapScrubber } from "../components/LapScrubber";
@@ -8,6 +8,7 @@ import { MetricsStrip } from "../components/MetricsStrip";
 import { TimingTower } from "../components/TimingTower";
 import { TrackMap } from "../components/TrackMap";
 import { VideoPanel } from "../components/VideoPanel";
+import type { ProviderState } from "../lib/chat";
 import { EmptyState, ErrorState, Skeleton } from "../components/states";
 import { t } from "../i18n";
 
@@ -20,6 +21,12 @@ function isTypingTarget(el: EventTarget | null): boolean {
 export function Replay() {
   const { raceId = "" } = useParams();
   const races = useRaces();
+  const info = useCopilotInfo();
+  const provider: ProviderState = info.data
+    ? { status: "ready", info: info.data }
+    : info.isError
+      ? { status: "error" }
+      : { status: "loading" };
   const race = races.data?.find((r) => r.id === raceId);
   const [params] = useSearchParams();
   const clip = race?.clips.find((c) => c.id === params.get("clip")) ?? race?.clips[0];
@@ -108,7 +115,7 @@ export function Replay() {
             />
           )}
         </div>
-        <ChatPanel raceId={raceId} lap={lap} driver={focusCode} />
+        <ChatPanel raceId={raceId} lap={lap} driver={focusCode} provider={provider} />
       </div>
     </section>
   );

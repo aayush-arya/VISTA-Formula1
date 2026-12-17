@@ -80,3 +80,20 @@ test("done replaces the text with the checked answer and finishes the message", 
   expect(msg.status).toBe("done");
   expect(msg.done?.is_mock).toBe(true);
 });
+
+test("an error event ends the message as an error and keeps what was already shown", () => {
+  const withStep = applyEvent(newAssistant("a"), {
+    type: "tool_call",
+    id: "c1",
+    name: "get_race_state",
+    arguments: {},
+  });
+  const msg = applyEvent(withStep, { type: "error", kind: "provider", message: "Key not valid" });
+  expect(msg.status).toBe("error");
+  expect(msg.error).toBe("Key not valid");
+  expect(msg.steps).toHaveLength(1);
+});
+
+test("error is a known event type", () => {
+  expect(parseChatEvent('{"type":"error","kind":"quota","message":"x"}')?.type).toBe("error");
+});

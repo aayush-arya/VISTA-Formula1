@@ -49,3 +49,10 @@ export const useModels = () =>
 
 export const useEvalRuns = () =>
   useQuery({ queryKey: ["eval-runs"], queryFn: async () => unwrap(await api.GET("/eval/runs")) });
+
+export const useCopilotInfo = () =>
+  useQuery({
+    queryKey: ["copilot-info"],
+    queryFn: async () => unwrap(await api.GET("/copilot/info")),
+    staleTime: 60_000,
+  });

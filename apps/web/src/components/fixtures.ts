@@ -16,6 +16,7 @@ export const DEMO_RACE: components["schemas"]["RaceSummary"] = {
       start_lap: 10,
       end_lap: 20,
       duration_s: 30,
+      has_video: false,
     },
   ],
 };
