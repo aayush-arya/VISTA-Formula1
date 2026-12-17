@@ -20,6 +20,7 @@ fastf1 = ["fastf1"]
 api = ["fastapi", "uvicorn[standard]"]
 vision = ["torch", "torchvision", "ultralytics", "opencv-python"]
 copilot = ["chromadb", "sentence-transformers", "rank-bm25"]
+gemini = ["google-genai"]
 
 [dependency-groups]
 dev = [
