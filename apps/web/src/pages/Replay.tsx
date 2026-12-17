@@ -12,11 +12,10 @@ import type { ProviderState } from "../lib/chat";
 import { EmptyState, ErrorState, Skeleton } from "../components/states";
 import { t } from "../i18n";
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  return (
-    el instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(el.tagName)
-  );
-}
+const isFormField = (el: EventTarget | null): boolean =>
+  el instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+const isButton = (el: EventTarget | null): boolean =>
+  el instanceof HTMLElement && el.tagName === "BUTTON";
 
 export function Replay() {
   const { raceId = "" } = useParams();
@@ -42,17 +41,20 @@ export function Replay() {
   const togglePlay = useCallback(() => setPlaying((p) => !p), []);
 
   // Keyboard: Left/Right = 1 lap, Shift = 5 laps, Home/End = first/last, Space = play/pause.
+  // Arrow keys still work with a button focused (for example after clicking Play).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || isFormField(e.target)) return;
       const step = e.shiftKey ? 5 : 1;
       const clamp = (n: number) => Math.min(totalLaps, Math.max(1, n));
       if (e.key === "ArrowRight") setLap(clamp(lap + step));
       else if (e.key === "ArrowLeft") setLap(clamp(lap - step));
       else if (e.key === "Home") setLap(1);
       else if (e.key === "End") setLap(totalLaps);
-      else if (e.key === " ") togglePlay();
-      else return;
+      else if (e.key === " ") {
+        if (isButton(e.target)) return; // the focused button handles Space itself
+        togglePlay();
+      } else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);

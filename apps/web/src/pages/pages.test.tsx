@@ -173,6 +173,18 @@ test("Lap scrubbing shortcuts move the lap and the clip frame", async () => {
   expect(slider).toHaveValue("1");
 });
 
+test("Arrow keys still scrub the lap with a button focused, and Space is left to the button", async () => {
+  mockReplayApi();
+  renderAt(`/races/${RACE.id}`);
+  const play = await screen.findByRole("button", { name: t("video.play") });
+  const slider = await screen.findByRole("slider");
+  play.focus();
+  fireEvent.keyDown(play, { key: "ArrowRight" });
+  expect(slider).toHaveValue("2");
+  fireEvent.keyDown(play, { key: " " }); // the browser turns this into a click on the button
+  expect(screen.getByRole("button", { name: t("video.play") })).toBeInTheDocument();
+});
+
 test("Play button toggles and Space does too", async () => {
   mockReplayApi();
   renderAt(`/races/${RACE.id}`);
