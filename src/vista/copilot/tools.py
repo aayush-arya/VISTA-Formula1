@@ -15,7 +15,9 @@ from pydantic import BaseModel, Field, ValidationError
 from vista.copilot.rules import RuleIndex
 from vista.copilot.types import ToolResult, ToolSpec
 from vista.data.race_state import compute_state
+from vista.data.track_events import lap_flags
 from vista.models.degradation import FittedDegradation
+from vista.models.safety_car import SafetyCarHazard
 
 
 class Tools(Protocol):
@@ -39,6 +41,7 @@ class ToolError(Exception):
 class ToolContext:
     laps_for: Callable[[str], pd.DataFrame]  # raises LookupError for an unknown race
     degradation: FittedDegradation | None = None
+    safety_car: SafetyCarHazard | None = None
     rules: RuleIndex | None = None
     is_demo: bool = True
 
@@ -54,6 +57,14 @@ class PredictDegradationInput(BaseModel):
     driver: str = Field(description="Driver code")
     lap: int = Field(ge=1, description="Lap at which the driver's current tyre is read")
     laps_ahead: int = Field(default=0, ge=0, le=20, description="Predict this many laps later")
+
+
+class PredictSafetyCarInput(BaseModel):
+    race_id: str
+    lap: int = Field(ge=1, description="Lap just completed; the chance is for the laps after it")
+    laps_ahead: int = Field(
+        default=10, ge=1, le=20, description="Window, in laps, for the chance of at least one"
+    )
 
 
 class SearchRulesInput(BaseModel):
@@ -134,6 +145,52 @@ def _predict_degradation(ctx: ToolContext, args: PredictDegradationInput) -> dic
     }
 
 
+def _predict_safety_car(ctx: ToolContext, args: PredictSafetyCarInput) -> dict[str, Any]:
+    model = ctx.safety_car
+    if model is None or not model.is_usable:
+        raise ToolError(
+            "no safety-car model is loaded (it needs real race data with enough safety cars)",
+            "unavailable",
+        )
+    laps = _laps(ctx, args.race_id)
+    total = int(laps["LapNumber"].max())
+    if args.lap >= total:
+        raise ToolError(f"lap {args.lap} is the last lap of a {total}-lap race", "invalid")
+    # Only what had happened by the end of this lap: the race length is known in advance.
+    flags = lap_flags(laps[laps["LapNumber"] <= args.lap])
+    if args.lap not in flags.index:
+        raise ToolError(f"no data for lap {args.lap}", "not_found")
+    row = flags.loc[args.lap]
+    if bool(row["unknown"]):
+        raise ToolError(f"the track status of lap {args.lap} is unknown", "unavailable")
+    running = bool(row["safety_car"] or row["red_flag"])
+    yellow = bool(row["yellow"])
+    window = min(args.laps_ahead, total - args.lap)
+    out: dict[str, Any] = {
+        "race_id": args.race_id, "lap": args.lap, "laps_ahead": window,
+        "safety_car_running": running, "yellow_flag_this_lap": yellow,
+        "chance_next_lap_percent": None, "chance_within_laps_ahead_percent": None,
+        "model": "development hazard model, logistic on race progress and a yellow flag",
+        "n_training_races": len(model.trained_on),
+        "safety_car_starts_seen": model.n_events,
+        "race_in_training_data": args.race_id in model.trained_on,
+        "is_demo": ctx.is_demo,
+        "caveat": "A rough prior from a handful of safety cars, not a forecast.",
+    }
+    if running:
+        out["note"] = (
+            "A safety car or red flag is already running, so a new one cannot start; "
+            "this model does not say how long it will last."
+        )
+        return out
+    nxt = args.lap + 1
+    out["chance_next_lap_percent"] = _r(100 * model.onset_probability(nxt, nxt / total, yellow), 1)
+    out["chance_within_laps_ahead_percent"] = _r(
+        100 * model.p_within(window, nxt, total, yellow), 1
+    )
+    return out
+
+
 def _search_rules(ctx: ToolContext, args: SearchRulesInput) -> dict[str, Any]:
     if ctx.rules is None:
         raise ToolError("no regulations are loaded", "unavailable")
@@ -185,9 +242,14 @@ class ToolRegistry:
 
 
 def build_registry(
-    ctx: ToolContext, *, rules: bool = True, predictions: bool = True, state: bool = True
+    ctx: ToolContext, *, rules: bool = True, predictions: bool = True, state: bool = True,
+    safety_car: bool = False,
 ) -> ToolRegistry:
-    """The standard tool set. The flags let the ablation configurations switch tools off."""
+    """The standard tool set. The flags let the ablation configurations switch tools off.
+
+    `safety_car` is off by default on purpose: the evaluation's configurations are defined by the
+    tools they list, and their saved answers must stay valid, so a new tool is opt-in.
+    """
     reg = ToolRegistry()
     if state:
         reg.register(
@@ -200,6 +262,13 @@ def build_registry(
             "predict_degradation",
             "Predicted lap-time delta in seconds for a driver's current tyre, now or some laps ahead.",
             PredictDegradationInput, lambda a: _predict_degradation(ctx, a),
+        )
+    if safety_car:
+        reg.register(
+            "predict_safety_car",
+            "Chance that a safety car starts on the next lap and within the next few laps, from a "
+            "rough prior fitted on a few races. Not a forecast.",
+            PredictSafetyCarInput, lambda a: _predict_safety_car(ctx, a),
         )
     if rules:
         reg.register(

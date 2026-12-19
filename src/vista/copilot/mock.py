@@ -18,6 +18,7 @@ CONTEXT = re.compile(r"race_id=(\S+) lap=(\d+) driver=(\S+)")
 QUESTION = re.compile(r"^Question: (.*)$", re.MULTILINE)
 NEXT_LAP = re.compile(r"\bnext lap\b")
 TYRE_WORDS = ("tyre", "tire", "degrad", "pace", "stint", "compound", "wear")
+SAFETY_CAR_RISK_WORDS = ("chance", "likel", "probab", "risk", "odds", "will there be")
 RULE_WORDS = (
     "rule", "regulation", "allowed", "article", "penalty", "overtake", "safety car",
     "safety vehicle", "pit lane", "flag", "must", "may ",
@@ -57,7 +58,12 @@ class RuleBasedMockProvider:
                 if NEXT_LAP.search(low):
                     pargs["laps_ahead"] = 1
                 calls.append(ToolCall("call-2", "predict_degradation", pargs))
-        if "search_rules" in available and any(w in low for w in RULE_WORDS):
+        asks_chance = "safety car" in low and any(w in low for w in SAFETY_CAR_RISK_WORDS)
+        if ctx and asks_chance and "predict_safety_car" in available:
+            calls.append(
+                ToolCall("call-4", "predict_safety_car", {"race_id": ctx.group(1), "lap": int(ctx.group(2))})
+            )
+        elif "search_rules" in available and any(w in low for w in RULE_WORDS):
             calls.append(ToolCall("call-3", "search_rules", {"query": question}))
         return tuple(calls)
 
@@ -78,6 +84,8 @@ class RuleBasedMockProvider:
                     f"lap time {data['predicted_delta_s']} s versus the reference pace. "
                     "This is a baseline, not a validated degradation rate."
                 )
+            elif m.name == "predict_safety_car":
+                parts.append(self._safety_car(data))
             elif m.name == "search_rules":
                 chunks = data["chunks"]
                 if not chunks:
@@ -85,6 +93,21 @@ class RuleBasedMockProvider:
                 for c in chunks[:1]:  # cite only the top-ranked clause; k>1 may include weak matches
                     parts.append(f"Per {c['title']}: {c['text']} [rule:{c['id']}]")
         return " ".join(parts) or "I do not have a tool that can answer that."
+
+    @staticmethod
+    def _safety_car(data: dict[str, Any]) -> str:
+        if data["safety_car_running"]:
+            return (
+                f"After lap {data['lap']} a safety car or red flag is already running, so a new "
+                "one cannot start. The model does not say how long it will last."
+            )
+        return (
+            f"After lap {data['lap']} the development model puts the chance of a safety car "
+            f"starting on the next lap at {data['chance_next_lap_percent']} percent, and of at "
+            f"least one within the next {data['laps_ahead']} laps at "
+            f"{data['chance_within_laps_ahead_percent']} percent. It is a rough prior fitted on "
+            f"{data['safety_car_starts_seen']} safety cars, not a forecast."
+        )
 
     @staticmethod
     def _state(data: dict[str, Any]) -> str:

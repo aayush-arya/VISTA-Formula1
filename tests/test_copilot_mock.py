@@ -84,3 +84,28 @@ def test_prediction_is_planned_without_the_state_tool_and_understands_next_lap()
     assert [c.name for c in calls] == ["predict_degradation"]
     assert calls[0].arguments["laps_ahead"] == 1
     assert done.stop_reason == "answer"
+
+
+def test_a_safety_car_chance_question_calls_the_tool_and_passes_the_number_check():
+    from vista.models.safety_car import fit_hazard
+
+    def table(onsets: set[int], n: int = 30) -> pd.DataFrame:
+        rows = [(lap, lap / n, lap == 1, lap in onsets, lap in onsets) for lap in range(1, n + 1)]
+        return pd.DataFrame(rows, columns=["lap", "progress", "first_lap", "yellow_prev", "onset"])
+
+    model = fit_hazard([table({5, 10, 15, 20, 25}), table({6, 11, 16, 21, 26})], ["progress"], ["a", "b"])
+    reg = build_registry(
+        ToolContext(laps_for=_laps, safety_car=model, is_demo=True), safety_car=True
+    )
+    agent = CopilotAgent(RuleBasedMockProvider(), reg)
+    done = list(agent.stream("What is the chance of a safety car soon?", ChatContext(RACE, 10, "BRV")))[-1]
+    assert done.stop_reason == "answer" and "percent" in done.answer and "not a forecast" in done.answer
+    assert "predict_safety_car" in [s.name for s in agent.last_trace.steps if s.kind == "tool"]
+    # a rules question about the same topic still goes to the rules search, not the model
+    rules = build_registry(ToolContext(
+        laps_for=_laps, safety_car=model,
+        rules=RuleIndex(load_chunks_json(BUNDLE / "rules" / "demo_rules.json")),
+    ), safety_car=True)
+    agent2 = CopilotAgent(RuleBasedMockProvider(), rules)
+    list(agent2.stream("Can cars overtake behind the safety car?", ChatContext(RACE, 10, "BRV")))
+    assert "predict_safety_car" not in [s.name for s in agent2.last_trace.steps if s.kind == "tool"]
