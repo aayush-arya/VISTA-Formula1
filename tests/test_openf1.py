@@ -87,6 +87,45 @@ def test_safety_car_window_beats_yellow():
     assert list(build(events)["TrackStatus"])[1:3] == ["4", "4"]
 
 
+def test_track_wide_red_flag_closes_even_though_its_sector_is_missing():
+    # Real race-control rows mix numeric sectors with missing ones; pandas then stores the missing
+    # ones as NaN, and NaN never equals itself, so a track-wide red flag used to stay open to the
+    # end of the race. The first two rows make the sector column numeric, as in real data.
+    events = [rc(0, flag="YELLOW", scope="Sector", sector=2),
+              rc(10, flag="CLEAR", scope="Sector", sector=2),
+              rc(100, flag="RED", scope="Track"),
+              rc(120, flag="CLEAR", scope="Track"),
+              rc(270, flag="CHEQUERED", scope="Track")]
+    assert list(build(events)["TrackStatus"]) == ["2", "5", "1", "1"]
+
+
+def test_a_red_flag_ends_the_safety_car_that_was_running():
+    # No "SAFETY CAR IN THIS LAP" follows a red flag. The safety car must end at the red flag, not
+    # stay open to the end of the race (the chequered flag at 270 is the last message).
+    events = [rc(0, category="SafetyCar", message="SAFETY CAR DEPLOYED"),
+              rc(100, flag="RED", scope="Track"),
+              rc(130, flag="CLEAR", scope="Track"),
+              rc(270, flag="CHEQUERED", scope="Track")]
+    assert list(build(events)["TrackStatus"]) == ["4", "5", "1", "1"]
+
+
+def test_a_red_flag_ends_a_virtual_safety_car_too():
+    events = [rc(0, category="SafetyCar", message="VIRTUAL SAFETY CAR DEPLOYED"),
+              rc(100, flag="RED", scope="Track"),
+              rc(130, flag="CLEAR", scope="Track"),
+              rc(270, flag="CHEQUERED", scope="Track")]
+    assert list(build(events)["TrackStatus"]) == ["6", "5", "1", "1"]
+
+
+def test_a_safety_car_after_a_red_flag_is_seen_as_a_new_one():
+    events = [rc(0, category="SafetyCar", message="SAFETY CAR DEPLOYED"),
+              rc(40, flag="RED", scope="Track"),
+              rc(60, flag="CLEAR", scope="Track"),
+              rc(200, category="SafetyCar", message="SAFETY CAR DEPLOYED"),
+              rc(260, category="SafetyCar", message="SAFETY CAR IN THIS LAP")]
+    assert list(build(events)["TrackStatus"]) == ["5", "1", "4", "1"]
+
+
 def test_virtual_safety_car_escalating_to_safety_car():
     # Message order mirrors what OpenF1 returned for a real race (VSC, then SC, then "IN THIS LAP").
     events = [rc(95, category="SafetyCar", message="VIRTUAL SAFETY CAR DEPLOYED"),

@@ -67,14 +67,32 @@ def _ts(series: pd.Series) -> pd.Series:  # type: ignore[type-arg]
     return pd.to_datetime(series, utc=True, format="ISO8601")
 
 
+def _none_if_nan(value: Any) -> Any:
+    """Missing values arrive as NaN, which is never equal to itself and so breaks dict lookups."""
+    return None if pd.isna(value) else value
+
+
 def _status_windows(race_control: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.Timestamp, str]]:
     """Heuristic non-green windows from race control: (start, end, status code).
 
     Status codes follow the FastF1 convention: "2" yellow, "4" safety car, "6" virtual safety car,
     "5" red. Yellow/red windows open on the flag and close on the next CLEAR/GREEN for the same
     (scope, sector). Safety-car windows are matched on message text ("DEPLOYED" opens,
-    "IN THIS LAP" or "ENDING" closes). This approximates the official track status and must be
-    validated on races that contain safety cars before relying on it.
+    "IN THIS LAP" or "ENDING" closes). This approximates the official track status.
+
+    Two things the real messages forced, both checked against races that had red flags:
+
+    * A missing sector is read back from the API as NaN, and NaN never equals itself, so a
+      track-wide red flag (no sector) could not be found again by its "TRACK CLEAR" and stayed open
+      to the end of the race. Missing scope and sector are normalised to None before they are used
+      as a key.
+    * A red flag stops the race and no "SAFETY CAR IN THIS LAP" follows, so a safety car (or virtual
+      safety car) that was running ends at the red flag. Otherwise it stayed open to the end of the
+      race and hid every later one.
+
+    Still approximate: the field may keep following the safety car for a lap after a restart, which
+    is not represented, and a red flag shown after the chequered flag opens a window that is never
+    closed (harmless: no laps follow it).
     """
     if race_control.empty:
         return []
@@ -91,7 +109,7 @@ def _status_windows(race_control: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.T
         category = str(getattr(row, "category", "") or "")
         message = str(getattr(row, "message", "") or "").upper()
         date: pd.Timestamp = row.date  # type: ignore[assignment]
-        key = (getattr(row, "scope", None), getattr(row, "sector", None))
+        key = (_none_if_nan(getattr(row, "scope", None)), _none_if_nan(getattr(row, "sector", None)))
         if category == "SafetyCar":
             if "VIRTUAL" in message:
                 if "DEPLOYED" in message and open_vsc is None:
@@ -107,8 +125,17 @@ def _status_windows(race_control: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.T
             elif open_sc is not None and "IN THIS LAP" in message:
                 windows.append((open_sc, date, "4"))
                 open_sc = None
-        elif flag in ("YELLOW", "DOUBLE YELLOW", "RED") and key not in open_flag:
-            open_flag[key] = (date, "5" if flag == "RED" else "2")
+        elif flag == "RED":
+            if open_sc is not None:
+                windows.append((open_sc, date, "4"))
+                open_sc = None
+            if open_vsc is not None:
+                windows.append((open_vsc, date, "6"))
+                open_vsc = None
+            if key not in open_flag:
+                open_flag[key] = (date, "5")
+        elif flag in ("YELLOW", "DOUBLE YELLOW") and key not in open_flag:
+            open_flag[key] = (date, "2")
         elif flag in ("CLEAR", "GREEN") and key in open_flag:
             start, code = open_flag.pop(key)
             windows.append((start, date, code))
