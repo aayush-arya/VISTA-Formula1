@@ -24,7 +24,15 @@ class Tools(Protocol):
 
 
 class ToolError(Exception):
-    """An expected failure (unknown race, no model loaded). Reported to the model as data."""
+    """An expected failure (unknown race, no model loaded). Reported to the model as data.
+
+    `kind` lets other callers (the HTTP API) pick a status code: "not_found" (unknown race, driver
+    or lap), "unavailable" (a needed model or corpus is not loaded) or "invalid" (anything else).
+    """
+
+    def __init__(self, message: str, kind: str = "invalid") -> None:
+        super().__init__(message)
+        self.kind = kind
 
 
 @dataclass
@@ -62,7 +70,7 @@ def _laps(ctx: ToolContext, race_id: str) -> pd.DataFrame:
     try:
         return ctx.laps_for(race_id)
     except LookupError as exc:
-        raise ToolError(f"unknown race {race_id!r}") from exc
+        raise ToolError(f"unknown race {race_id!r}", "not_found") from exc
 
 
 def _get_race_state(ctx: ToolContext, args: GetRaceStateInput) -> dict[str, Any]:
@@ -70,7 +78,7 @@ def _get_race_state(ctx: ToolContext, args: GetRaceStateInput) -> dict[str, Any]
     try:
         state = compute_state(laps, args.lap)
     except ValueError as exc:
-        raise ToolError(str(exc)) from exc
+        raise ToolError(str(exc), "not_found") from exc
     drivers = [
         {
             "position": d.position, "driver": d.driver,
@@ -87,22 +95,22 @@ def _get_race_state(ctx: ToolContext, args: GetRaceStateInput) -> dict[str, Any]
     if args.driver is not None:
         focus = next((d for d in drivers if d["driver"] == args.driver), None)
         if focus is None:
-            raise ToolError(f"driver {args.driver!r} is not running at lap {args.lap}")
+            raise ToolError(f"driver {args.driver!r} is not running at lap {args.lap}", "not_found")
         out["focus"] = focus
     return out
 
 
 def _predict_degradation(ctx: ToolContext, args: PredictDegradationInput) -> dict[str, Any]:
     if ctx.degradation is None:
-        raise ToolError("no degradation model is loaded")
+        raise ToolError("no degradation model is loaded", "unavailable")
     laps = _laps(ctx, args.race_id)
     try:
         state = compute_state(laps, args.lap)
     except ValueError as exc:
-        raise ToolError(str(exc)) from exc
+        raise ToolError(str(exc), "not_found") from exc
     row = next((d for d in state.drivers if d.driver == args.driver), None)
     if row is None:
-        raise ToolError(f"driver {args.driver!r} is not running at lap {args.lap}")
+        raise ToolError(f"driver {args.driver!r} is not running at lap {args.lap}", "not_found")
     if row.compound is None or row.tyre_life is None:
         raise ToolError("tyre compound or age is unknown for this driver at this lap")
     total = int(laps["LapNumber"].max())
@@ -128,7 +136,7 @@ def _predict_degradation(ctx: ToolContext, args: PredictDegradationInput) -> dic
 
 def _search_rules(ctx: ToolContext, args: SearchRulesInput) -> dict[str, Any]:
     if ctx.rules is None:
-        raise ToolError("no regulations are loaded")
+        raise ToolError("no regulations are loaded", "unavailable")
     hits = ctx.rules.search(args.query, season=args.season, k=args.k)
     return {
         "query": args.query,
@@ -169,11 +177,11 @@ class ToolRegistry:
             parsed = tool.model.model_validate(arguments)
         except ValidationError as exc:
             msg = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
-            return ToolResult(ok=False, error=f"invalid arguments: {msg}")
+            return ToolResult(ok=False, error=f"invalid arguments: {msg}", error_kind="invalid")
         try:
             return ToolResult(ok=True, data=tool.fn(parsed))
         except ToolError as exc:
-            return ToolResult(ok=False, error=str(exc))
+            return ToolResult(ok=False, error=str(exc), error_kind=exc.kind)
 
 
 def build_registry(

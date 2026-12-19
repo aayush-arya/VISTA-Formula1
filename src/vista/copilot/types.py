@@ -46,6 +46,9 @@ class ToolResult:
     ok: bool
     data: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
+    # Why it failed, for callers that map failures to codes: "not_found", "unavailable" or
+    # "invalid". The model only ever sees `error`.
+    error_kind: str | None = None
 
     def to_json(self) -> str:
         payload: dict[str, Any] = {"ok": self.ok, "data": self.data}

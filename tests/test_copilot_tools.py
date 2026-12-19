@@ -93,3 +93,10 @@ def test_missing_model_and_rules_are_reported_and_flags_hide_tools():
 def test_state_tool_can_be_switched_off_for_ablations():
     none = build_registry(ToolContext(laps_for=_laps), rules=False, predictions=False, state=False)
     assert none.specs() == []
+
+
+def test_failures_carry_a_kind_so_callers_can_pick_a_status_code(registry):
+    assert registry.call("get_race_state", {"race_id": "nope", "lap": 1}).error_kind == "not_found"
+    assert registry.call("get_race_state", {"race_id": RACE, "lap": 0}).error_kind == "invalid"
+    assert registry.call("nothing", {}).error_kind is None
+    assert registry.call("get_race_state", {"race_id": RACE, "lap": 10}).error_kind is None
