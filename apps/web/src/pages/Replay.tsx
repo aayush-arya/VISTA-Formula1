@@ -6,6 +6,7 @@ import { FlagPill } from "../components/FlagPill";
 import { LapScrubber } from "../components/LapScrubber";
 import { MetricsStrip } from "../components/MetricsStrip";
 import { PredictionPanel } from "../components/PredictionPanel";
+import { SafetyCarPanel } from "../components/SafetyCarPanel";
 import { TimingTower } from "../components/TimingTower";
 import { TrackMap } from "../components/TrackMap";
 import { VideoPanel } from "../components/VideoPanel";
@@ -105,6 +106,7 @@ export function Replay() {
             <Skeleton className="h-24" />
           )}
           <PredictionPanel raceId={raceId} driver={focusCode} lap={lap} />
+          <SafetyCarPanel raceId={raceId} lap={lap} />
           {state.isPending && <Skeleton className="h-64" />}
           {state.error && !state.data && (
             <ErrorState message={state.error.message} onRetry={() => void state.refetch()} />

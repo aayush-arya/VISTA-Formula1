@@ -43,7 +43,7 @@ function providerBanner(provider: ProviderState) {
   };
 }
 
-const SUGGESTIONS = ["chat.suggest1", "chat.suggest2", "chat.suggest3"] as const;
+const SUGGESTIONS = ["chat.suggest1", "chat.suggest2", "chat.suggest3", "chat.suggest4"] as const;
 
 export function ChatPanel({ raceId, lap, driver, provider }: Props) {
   const banner = providerBanner(provider);

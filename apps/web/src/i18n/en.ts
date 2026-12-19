@@ -183,11 +183,25 @@ export const en = {
   "predict.pick": "Choose a driver to see a prediction.",
   "predict.unavailable": "No prediction for this driver and lap",
   "predict.scope":
-    "Predicted lap time minus the race's reference pace. Fitted on {laps} laps from {races} races. Undercut, safety-car and overtake models are not built yet.",
+    "Predicted lap time minus the race's reference pace. Fitted on {laps} laps from {races} races. Undercut and overtake models are not built yet.",
   "predict.inSample":
     "This race is part of the training data, so this number is not a test of the model.",
   "predict.demo": "Computed from synthetic demo data.",
   "predict.caveat": "Not a validated tyre-degradation rate. See the model card.",
+  "safety.title": "Safety-car chance",
+  "safety.badge": "Rough prior",
+  "safety.next": "Next lap",
+  "safety.within": "Within the next {n} laps",
+  "safety.hintYellow": "yellow flag on this lap",
+  "safety.hintClear": "no yellow flag on this lap",
+  "safety.running":
+    "A safety car or red flag is already running, so no new one can start. This model does not say how long it will last.",
+  "safety.unavailable": "No safety-car estimate for this lap",
+  "safety.scope":
+    "Fitted on {events} safety-car starts in {races} races. A rough prior, not a forecast: it ignores weather, circuit and drivers.",
+  "safety.inSample":
+    "This race is part of the training data, so this number is not a test of the model.",
+  "safety.demo": "Computed from synthetic demo data.",
   "copilot.title": "Strategy copilot",
   "chat.mockBadge": "Mock, not an LLM",
   "chat.mockNote":
@@ -212,6 +226,7 @@ export const en = {
   "chat.suggest1": "How far behind the car ahead is my driver?",
   "chat.suggest2": "How is the tyre pace looking?",
   "chat.suggest3": "Can cars overtake behind the safety car?",
+  "chat.suggest4": "What is the chance of a safety car soon?",
   "chat.you": "You",
   "chat.copilot": "Copilot",
   "chat.working": "Working",

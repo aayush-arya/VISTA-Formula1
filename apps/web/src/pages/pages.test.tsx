@@ -98,16 +98,43 @@ const PREDICTION = {
   caveat: "Development baseline, not a validated tyre degradation rate.",
 };
 
+// A hand-written SYNTHETIC safety-car prior, shaped like the API response. Not a model output.
+const SAFETY = {
+  race_id: RACE.id,
+  lap: 1,
+  laps_ahead: 10,
+  safety_car_running: false,
+  yellow_flag_this_lap: false,
+  chance_next_lap_percent: 0.9,
+  chance_within_laps_ahead_percent: 8.7,
+  note: null,
+  model: "development hazard model, logistic on race progress and a yellow flag",
+  n_training_races: 21,
+  safety_car_starts_seen: 15,
+  race_in_training_data: false,
+  is_demo: true,
+  caveat: "A rough prior from a handful of safety cars, not a forecast.",
+};
+const SAFETY_PATH = "/predict/safety-car";
+
+/** Answers the safety-car prior with `safety` and every other POST with `other`. */
+const postsByPath = (safety: () => Promise<unknown>, other: (body: never) => Promise<unknown>) =>
+  POST.mockImplementation((path: string, init: { body: never }) =>
+    path === SAFETY_PATH ? safety() : other(init.body),
+  );
+
 beforeEach(() => {
   GET.mockReset();
   POST.mockReset();
-  POST.mockImplementation((_path: string, init: { body: { laps_ahead: number } }) =>
-    ok({
-      ...PREDICTION,
-      laps_ahead: init.body.laps_ahead,
-      tyre_life_at_prediction: 4 + init.body.laps_ahead,
-      predicted_delta_s: init.body.laps_ahead === 0 ? 0.4213 : -0.3,
-    }),
+  postsByPath(
+    () => ok(SAFETY),
+    (body: { laps_ahead: number }) =>
+      ok({
+        ...PREDICTION,
+        laps_ahead: body.laps_ahead,
+        tyre_life_at_prediction: 4 + body.laps_ahead,
+        predicted_delta_s: body.laps_ahead === 0 ? 0.4213 : -0.3,
+      }),
   );
 });
 
@@ -232,16 +259,20 @@ test("Replay shows the tyre pace prediction as a labelled development baseline",
   expect(screen.getByText(/Fitted on 240 laps from 1 races/)).toBeInTheDocument();
   // The demo race is in the model's own training data, and the panel must say so.
   expect(screen.getByText(t("predict.inSample"))).toBeInTheDocument();
-  expect(screen.getByText(t("predict.demo"))).toBeInTheDocument();
+  // Both the tyre panel and the safety-car panel label themselves as computed from demo data.
+  expect(screen.getAllByText(t("predict.demo"))).toHaveLength(2);
   expect(screen.getByText(/Not a validated tyre-degradation rate/)).toBeInTheDocument();
-  const [path, init] = POST.mock.calls[0] as [string, { body: unknown }];
-  expect(path).toBe("/predict/degradation");
-  expect(init.body).toEqual({ race_id: RACE.id, driver: "ALP", lap: 1, laps_ahead: 0 });
+  const calls = POST.mock.calls as [string, { body: unknown }][];
+  const tyre = calls.find(([p]) => p === "/predict/degradation");
+  expect(tyre?.[1].body).toEqual({ race_id: RACE.id, driver: "ALP", lap: 1, laps_ahead: 0 });
 });
 
 test("a race the model was not trained on gets no in-sample note", async () => {
   mockReplayApi();
-  POST.mockImplementation(() => ok({ ...PREDICTION, trained_on: ["2023_Another_Grand_Prix"] }));
+  postsByPath(
+    () => ok(SAFETY),
+    () => ok({ ...PREDICTION, trained_on: ["2023_Another_Grand_Prix"] }),
+  );
   renderAt(`/races/${RACE.id}`);
   expect((await screen.findAllByText("+0.42 s")).length).toBe(2); // both cards have loaded
   expect(screen.queryByText(t("predict.inSample"))).not.toBeInTheDocument();
@@ -249,12 +280,14 @@ test("a race the model was not trained on gets no in-sample note", async () => {
 
 test("a prediction the server refuses shows its reason, not a blank panel", async () => {
   mockReplayApi();
-  POST.mockImplementation(() =>
-    Promise.resolve({
-      data: undefined,
-      error: { detail: "driver 'ALP' is not running at lap 1" },
-      response: { status: 404 },
-    }),
+  postsByPath(
+    () => ok(SAFETY),
+    () =>
+      Promise.resolve({
+        data: undefined,
+        error: { detail: "driver 'ALP' is not running at lap 1" },
+        response: { status: 404 },
+      }),
   );
   renderAt(`/races/${RACE.id}`);
   expect(await screen.findByText(t("predict.unavailable"))).toBeInTheDocument();
@@ -544,4 +577,63 @@ test("Data page shows the footage policy and a source register with redistributi
   expect(screen.getByText(t("data.redistribution.never"))).toBeInTheDocument();
   expect(screen.getByText(t("data.redistribution.yes"))).toBeInTheDocument();
   expect(screen.getByText(t("data.attribution"))).toBeInTheDocument();
+});
+
+test("Replay shows the safety-car chance as a labelled rough prior", async () => {
+  mockReplayApi();
+  renderAt(`/races/${RACE.id}`);
+  expect(await screen.findByText(t("safety.badge"))).toBeInTheDocument();
+  expect(await screen.findByText("0.9 %")).toBeInTheDocument();
+  expect(screen.getByText("8.7 %")).toBeInTheDocument();
+  expect(screen.getByText(t("safety.within", { n: 10 }))).toBeInTheDocument();
+  expect(screen.getByText(t("safety.hintClear"))).toBeInTheDocument();
+  expect(screen.getByText(/Fitted on 15 safety-car starts in 21 races/)).toBeInTheDocument();
+  expect(screen.getByText(/not a forecast/)).toBeInTheDocument();
+  expect(screen.queryByText(t("safety.inSample"))).not.toBeInTheDocument();
+  const calls = POST.mock.calls as [string, { body: unknown }][];
+  const sc = calls.find(([p]) => p === SAFETY_PATH);
+  expect(sc?.[1].body).toEqual({ race_id: RACE.id, lap: 1, laps_ahead: 10 });
+});
+
+test("a safety car already running shows no percentage and no made-up duration", async () => {
+  mockReplayApi();
+  postsByPath(
+    () =>
+      ok({
+        ...SAFETY,
+        safety_car_running: true,
+        chance_next_lap_percent: null,
+        chance_within_laps_ahead_percent: null,
+      }),
+    () => ok(PREDICTION),
+  );
+  renderAt(`/races/${RACE.id}`);
+  expect(await screen.findByText(t("safety.running"))).toBeInTheDocument();
+  expect(screen.queryByText("0.9 %")).not.toBeInTheDocument();
+  expect(screen.queryByText(t("safety.next"))).not.toBeInTheDocument();
+});
+
+test("the safety-car panel says when the model was fitted on this very race", async () => {
+  mockReplayApi();
+  postsByPath(
+    () => ok({ ...SAFETY, race_in_training_data: true, yellow_flag_this_lap: true }),
+    () => ok(PREDICTION),
+  );
+  renderAt(`/races/${RACE.id}`);
+  expect(await screen.findByText(t("safety.inSample"))).toBeInTheDocument();
+  expect(screen.getByText(t("safety.hintYellow"))).toBeInTheDocument();
+});
+
+test("a refusal from the server is shown with its reason, not as a zero chance", async () => {
+  mockReplayApi();
+  const reason = "no safety-car model is loaded (it needs real race data with enough safety cars)";
+  postsByPath(
+    () =>
+      Promise.resolve({ data: undefined, error: { detail: reason }, response: { status: 503 } }),
+    () => ok(PREDICTION),
+  );
+  renderAt(`/races/${RACE.id}`);
+  expect(await screen.findByText(t("safety.unavailable"))).toBeInTheDocument();
+  expect(screen.getByText(reason)).toBeInTheDocument();
+  expect(screen.queryByText("0.0 %")).not.toBeInTheDocument();
 });

@@ -23,3 +23,9 @@ export function fmtDelta(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "–";
   return `${seconds < 0 ? "-" : "+"}${Math.abs(seconds).toFixed(2)} s`;
 }
+
+/** 9.34 -> "9.3 %". Returns an en dash when the value is missing. */
+export function fmtPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "–";
+  return `${value.toFixed(1)} %`;
+}

@@ -98,6 +98,7 @@ test("the panel says it is a mock and offers suggested questions", () => {
   expect(screen.getByText(t("chat.emptyTitle"))).toBeInTheDocument();
   expect(screen.getByText("Grounded on lap 10 and driver BRV")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: t("chat.suggest3") })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: t("chat.suggest4") })).toBeInTheDocument();
 });
 
 test("a streamed answer shows its tool call, a working citation and the provider line", async () => {

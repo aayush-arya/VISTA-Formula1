@@ -237,6 +237,29 @@ async function mockApi(page: Page) {
       });
       return;
     }
+    if (path === "/predict/safety-car") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          race_id: RACE.id,
+          lap: 1,
+          laps_ahead: 10,
+          safety_car_running: false,
+          yellow_flag_this_lap: false,
+          chance_next_lap_percent: 0.9,
+          chance_within_laps_ahead_percent: 8.7,
+          note: null,
+          model: "development hazard model, logistic on race progress and a yellow flag",
+          n_training_races: 21,
+          safety_car_starts_seen: 15,
+          race_in_training_data: false,
+          is_demo: true,
+          caveat: "A rough prior from a handful of safety cars, not a forecast.",
+        }),
+      });
+      return;
+    }
     if (path === "/copilot/chat") {
       await route.fulfill({ status: 200, contentType: "text/event-stream", body: CHAT_STREAM });
       return;

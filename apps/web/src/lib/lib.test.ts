@@ -114,3 +114,13 @@ test("time and gap formatting", async () => {
   expect(fmtClock(75)).toBe("01:15");
   expect(fmtClock(-3)).toBe("00:00");
 });
+
+test("percent formatting keeps one decimal and never invents a value", async () => {
+  const { fmtPercent } = await import("./format");
+  expect(fmtPercent(0.94)).toBe("0.9 %");
+  expect(fmtPercent(8.74)).toBe("8.7 %");
+  expect(fmtPercent(0)).toBe("0.0 %");
+  expect(fmtPercent(null)).toBe("–");
+  expect(fmtPercent(undefined)).toBe("–");
+  expect(fmtPercent(Number.NaN)).toBe("–");
+});
