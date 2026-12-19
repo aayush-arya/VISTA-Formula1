@@ -17,6 +17,7 @@ class Settings:
     configs_dir: Path = ROOT / "configs"  # data source and model registries
     regulations_dir: Path = ROOT / "data" / "regulations"  # git-ignored <season>.txt files
     eval_dir: Path = ROOT / "reports" / "eval"  # git-ignored saved evaluation runs
+    safety_car_laps_dir: Path = ROOT / "data" / "processed" / "safety_car_laps"  # git-ignored
     copilot_provider: str = "mock"  # "mock" (rule-based stand-in) or "gemini" (needs GEMINI_API_KEY)
 
     @classmethod
@@ -35,5 +36,8 @@ class Settings:
             configs_dir=Path(os.environ.get("VISTA_CONFIGS_DIR", ROOT / "configs")),
             regulations_dir=Path(os.environ.get("VISTA_REGULATIONS_DIR", ROOT / "data" / "regulations")),
             eval_dir=Path(os.environ.get("VISTA_EVAL_DIR", ROOT / "reports" / "eval")),
+            safety_car_laps_dir=Path(
+                os.environ.get("VISTA_SAFETY_CAR_LAPS_DIR", ROOT / "data" / "processed" / "safety_car_laps")
+            ),
             copilot_provider=provider,
         )

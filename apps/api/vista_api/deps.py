@@ -24,7 +24,7 @@ def get_repo() -> Repository:
     return DemoRepository(s.demo_dir) if s.data_mode == "demo" else LocalRepository(s.laps_dir, s.eval_dir, s.footage_dir)
 
 
-_TOOLS: dict[tuple[str, str, str], ToolRegistry] = {}
+_TOOLS: dict[tuple[str, str, str, str], ToolRegistry] = {}
 
 
 def get_copilot_tools(
@@ -32,7 +32,10 @@ def get_copilot_tools(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> ToolRegistry:
     """Tool set for the copilot. Fitting the model is done once per data location, then reused."""
-    key = (settings.data_mode, str(settings.demo_dir), str(settings.laps_dir))
+    key = (
+        settings.data_mode, str(settings.demo_dir), str(settings.laps_dir),
+        str(settings.safety_car_laps_dir),
+    )
     if key not in _TOOLS:
         _TOOLS[key] = build_copilot_tools(repo, settings)
     return _TOOLS[key]

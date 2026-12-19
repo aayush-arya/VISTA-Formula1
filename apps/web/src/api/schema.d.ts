@@ -129,6 +129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/predict/safety-car": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rough chance that a safety car starts in the next laps
+         * @description A ROUGH PRIOR from a development model fitted on a handful of safety cars (logistic on race progress and a yellow flag on the previous lap). It is not a forecast and says nothing about how long a safety car will last: see docs/model_cards/safety_car.md. The model is never fitted on the held-out race, and is refused when it saw too few events.
+         */
+        post: operations["predict_safety_car_predict_safety_car_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/races": {
         parameters: {
             query?: never;
@@ -765,6 +785,68 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** SafetyCarOut */
+        SafetyCarOut: {
+            /** Caveat */
+            caveat: string;
+            /**
+             * Chance Next Lap Percent
+             * @description Chance a safety car starts on the next lap; null while one is running
+             */
+            chance_next_lap_percent: number | null;
+            /** Chance Within Laps Ahead Percent */
+            chance_within_laps_ahead_percent: number | null;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Lap */
+            lap: number;
+            /**
+             * Laps Ahead
+             * @description Window actually used (cut short at the end of the race)
+             */
+            laps_ahead: number;
+            /** Model */
+            model: string;
+            /** N Training Races */
+            n_training_races: number;
+            /** Note */
+            note?: string | null;
+            /** Race Id */
+            race_id: string;
+            /**
+             * Race In Training Data
+             * @description True when the model was fitted on this race, so the number is in-sample
+             */
+            race_in_training_data: boolean;
+            /**
+             * Safety Car Running
+             * @description A safety car or red flag is already running, so none can start
+             */
+            safety_car_running: boolean;
+            /**
+             * Safety Car Starts Seen
+             * @description Safety-car starts the model was fitted on
+             */
+            safety_car_starts_seen: number;
+            /** Yellow Flag This Lap */
+            yellow_flag_this_lap: boolean;
+        };
+        /** SafetyCarRequest */
+        SafetyCarRequest: {
+            /**
+             * Lap
+             * @description Lap just completed; the chance is for the laps after it
+             */
+            lap: number;
+            /**
+             * Laps Ahead
+             * @description Window for 'at least one'
+             * @default 10
+             */
+            laps_ahead: number;
+            /** Race Id */
+            race_id: string;
+        };
         /** TokenEventOut */
         TokenEventOut: {
             /** Text */
@@ -1016,6 +1098,51 @@ export interface operations {
                 };
             };
             /** @description No model could be fitted from the available data */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    predict_safety_car_predict_safety_car_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyCarRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyCarOut"];
+                };
+            };
+            /** @description Unknown race or lap */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request, or the lap is the last of the race */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No usable safety-car model (not enough real safety-car data) */
             503: {
                 headers: {
                     [name: string]: unknown;

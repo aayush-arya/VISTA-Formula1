@@ -1360,6 +1360,137 @@
         "title": "RaceSummary",
         "type": "object"
       },
+      "SafetyCarOut": {
+        "properties": {
+          "caveat": {
+            "title": "Caveat",
+            "type": "string"
+          },
+          "chance_next_lap_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chance a safety car starts on the next lap; null while one is running",
+            "title": "Chance Next Lap Percent"
+          },
+          "chance_within_laps_ahead_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chance Within Laps Ahead Percent"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "lap": {
+            "title": "Lap",
+            "type": "integer"
+          },
+          "laps_ahead": {
+            "description": "Window actually used (cut short at the end of the race)",
+            "title": "Laps Ahead",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "n_training_races": {
+            "title": "N Training Races",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "race_in_training_data": {
+            "description": "True when the model was fitted on this race, so the number is in-sample",
+            "title": "Race In Training Data",
+            "type": "boolean"
+          },
+          "safety_car_running": {
+            "description": "A safety car or red flag is already running, so none can start",
+            "title": "Safety Car Running",
+            "type": "boolean"
+          },
+          "safety_car_starts_seen": {
+            "description": "Safety-car starts the model was fitted on",
+            "title": "Safety Car Starts Seen",
+            "type": "integer"
+          },
+          "yellow_flag_this_lap": {
+            "title": "Yellow Flag This Lap",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "race_id",
+          "lap",
+          "laps_ahead",
+          "safety_car_running",
+          "yellow_flag_this_lap",
+          "chance_next_lap_percent",
+          "chance_within_laps_ahead_percent",
+          "model",
+          "n_training_races",
+          "safety_car_starts_seen",
+          "race_in_training_data",
+          "is_demo",
+          "caveat"
+        ],
+        "title": "SafetyCarOut",
+        "type": "object"
+      },
+      "SafetyCarRequest": {
+        "properties": {
+          "lap": {
+            "description": "Lap just completed; the chance is for the laps after it",
+            "minimum": 1.0,
+            "title": "Lap",
+            "type": "integer"
+          },
+          "laps_ahead": {
+            "default": 10,
+            "description": "Window for 'at least one'",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Laps Ahead",
+            "type": "integer"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "lap"
+        ],
+        "title": "SafetyCarRequest",
+        "type": "object"
+      },
       "TokenEventOut": {
         "properties": {
           "text": {
@@ -1765,6 +1896,47 @@
           }
         },
         "summary": "Predicted lap-time delta for a driver's tyre",
+        "tags": [
+          "predict"
+        ]
+      }
+    },
+    "/predict/safety-car": {
+      "post": {
+        "description": "A ROUGH PRIOR from a development model fitted on a handful of safety cars (logistic on race progress and a yellow flag on the previous lap). It is not a forecast and says nothing about how long a safety car will last: see docs/model_cards/safety_car.md. The model is never fitted on the held-out race, and is refused when it saw too few events.",
+        "operationId": "predict_safety_car_predict_safety_car_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyCarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyCarOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown race or lap"
+          },
+          "422": {
+            "description": "Invalid request, or the lap is the last of the race"
+          },
+          "503": {
+            "description": "No usable safety-car model (not enough real safety-car data)"
+          }
+        },
+        "summary": "Rough chance that a safety car starts in the next laps",
         "tags": [
           "predict"
         ]

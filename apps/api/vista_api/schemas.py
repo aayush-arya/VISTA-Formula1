@@ -220,6 +220,35 @@ class DegradationOut(BaseModel):
     caveat: str
 
 
+class SafetyCarRequest(BaseModel):
+    race_id: str
+    lap: int = Field(ge=1, description="Lap just completed; the chance is for the laps after it")
+    laps_ahead: int = Field(default=10, ge=1, le=20, description="Window for 'at least one'")
+
+
+class SafetyCarOut(BaseModel):
+    race_id: str
+    lap: int
+    laps_ahead: int = Field(description="Window actually used (cut short at the end of the race)")
+    safety_car_running: bool = Field(
+        description="A safety car or red flag is already running, so none can start"
+    )
+    yellow_flag_this_lap: bool
+    chance_next_lap_percent: float | None = Field(
+        description="Chance a safety car starts on the next lap; null while one is running"
+    )
+    chance_within_laps_ahead_percent: float | None
+    note: str | None = None
+    model: str
+    n_training_races: int
+    safety_car_starts_seen: int = Field(description="Safety-car starts the model was fitted on")
+    race_in_training_data: bool = Field(
+        description="True when the model was fitted on this race, so the number is in-sample"
+    )
+    is_demo: bool
+    caveat: str
+
+
 class TokenEventOut(BaseModel):
     type: Literal["token"] = "token"
     text: str
