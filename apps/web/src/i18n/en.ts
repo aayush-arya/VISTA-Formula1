@@ -173,8 +173,21 @@ export const en = {
   "metrics.gapLeader": "Gap to leader",
   "metrics.tyre": "Tyre age",
   "metrics.lastLap": "Last lap",
-  "metrics.note":
-    "Prediction outputs (degradation, undercut, safety car) connect in a later phase.",
+  "metrics.note": "These values come straight from the lap data, not from a model.",
+  "predict.title": "Tyre pace prediction",
+  "predict.badge": "Development baseline",
+  "predict.now": "Pace vs reference, now",
+  "predict.ahead": "In {n} laps",
+  "predict.hintNow": "{compound}, {age} laps old",
+  "predict.hintAhead": "same tyre, {age} laps old",
+  "predict.pick": "Choose a driver to see a prediction.",
+  "predict.unavailable": "No prediction for this driver and lap",
+  "predict.scope":
+    "Predicted lap time minus the race's reference pace. Fitted on {laps} laps from {races} races. Undercut, safety-car and overtake models are not built yet.",
+  "predict.inSample":
+    "This race is part of the training data, so this number is not a test of the model.",
+  "predict.demo": "Computed from synthetic demo data.",
+  "predict.caveat": "Not a validated tyre-degradation rate. See the model card.",
   "copilot.title": "Strategy copilot",
   "chat.mockBadge": "Mock, not an LLM",
   "chat.mockNote":

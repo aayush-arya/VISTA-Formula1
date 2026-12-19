@@ -109,6 +109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/predict/degradation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Predicted lap-time delta for a driver's tyre
+         * @description Predicted lap time minus the race's reference pace, in seconds, from a DEVELOPMENT BASELINE (linear regression on tyre age, race progress, compound and rainfall). It is not a validated tyre-degradation rate: see docs/model_cards/tyre_baseline.md. The model is never fitted on the held-out race.
+         */
+        post: operations["predict_degradation_predict_degradation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/races": {
         parameters: {
             query?: never;
@@ -312,6 +332,68 @@ export interface components {
              * @description 'in_use', 'optional' or 'planned'
              */
             status: string;
+        };
+        /** DegradationOut */
+        DegradationOut: {
+            /** Caveat */
+            caveat: string;
+            /** Compound */
+            compound: string;
+            /** Driver */
+            driver: string;
+            /**
+             * Is Demo
+             * @description True when computed from the synthetic demo bundle
+             */
+            is_demo: boolean;
+            /** Lap */
+            lap: number;
+            /** Laps Ahead */
+            laps_ahead: number;
+            /** Meaning */
+            meaning: string;
+            /**
+             * Model
+             * @description Which model produced it; a development baseline
+             */
+            model: string;
+            /** N Training Laps */
+            n_training_laps: number;
+            /**
+             * Predicted Delta S
+             * @description Predicted lap time minus the race's reference pace, in seconds
+             */
+            predicted_delta_s: number;
+            /** Race Id */
+            race_id: string;
+            /**
+             * Trained On
+             * @description Races the model was fitted on (never the held-out one)
+             */
+            trained_on: string[];
+            /** Tyre Life At Prediction */
+            tyre_life_at_prediction: number;
+        };
+        /** DegradationRequest */
+        DegradationRequest: {
+            /**
+             * Driver
+             * @description Driver code
+             */
+            driver: string;
+            /**
+             * Lap
+             * @description Lap at which the driver's current tyre is read
+             */
+            lap: number;
+            /**
+             * Laps Ahead
+             * @description Predict this many laps later
+             * @default 0
+             */
+            laps_ahead: number;
+            /** Race Id */
+            race_id: string;
         };
         /** DoneEventOut */
         DoneEventOut: {
@@ -892,6 +974,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ModelCard"][];
                 };
+            };
+        };
+    };
+    predict_degradation_predict_degradation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DegradationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DegradationOut"];
+                };
+            };
+            /** @description Unknown race, driver or lap */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description No model could be fitted from the available data */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

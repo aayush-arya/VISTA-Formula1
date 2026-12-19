@@ -11,8 +11,9 @@ import { Library } from "./Library";
 import { Models } from "./Models";
 import { Replay } from "./Replay";
 
-vi.mock("../api/client", () => ({ api: { GET: vi.fn() } }));
+vi.mock("../api/client", () => ({ api: { GET: vi.fn(), POST: vi.fn() } }));
 const GET = vi.mocked(api.GET) as unknown as ReturnType<typeof vi.fn>;
+const POST = vi.mocked(api.POST) as unknown as ReturnType<typeof vi.fn>;
 
 // Hand-written DEMO fixtures, not real race data.
 const RACE = {
@@ -80,8 +81,34 @@ function renderAt(path: string) {
 // jsdom has no canvas; the drawing code is covered by lib tests with a fake context.
 HTMLCanvasElement.prototype.getContext = () => null;
 
+// A hand-written SYNTHETIC prediction, shaped like the API response. Not a model output.
+const PREDICTION = {
+  race_id: RACE.id,
+  driver: "ALP",
+  lap: 1,
+  laps_ahead: 0,
+  compound: "MEDIUM",
+  tyre_life_at_prediction: 4,
+  predicted_delta_s: 0.4213,
+  meaning: "predicted lap time minus the race's reference pace, in seconds",
+  model: "development baseline, linear regression",
+  trained_on: [RACE.id],
+  n_training_laps: 240,
+  is_demo: true,
+  caveat: "Development baseline, not a validated tyre degradation rate.",
+};
+
 beforeEach(() => {
   GET.mockReset();
+  POST.mockReset();
+  POST.mockImplementation((_path: string, init: { body: { laps_ahead: number } }) =>
+    ok({
+      ...PREDICTION,
+      laps_ahead: init.body.laps_ahead,
+      tyre_life_at_prediction: 4 + init.body.laps_ahead,
+      predicted_delta_s: init.body.laps_ahead === 0 ? 0.4213 : -0.3,
+    }),
+  );
 });
 
 test("Library shows skeletons, then race cards labelled as demo", async () => {
@@ -193,6 +220,45 @@ test("Play button toggles and Space does too", async () => {
   expect(screen.getByRole("button", { name: t("video.pause") })).toBeInTheDocument();
   fireEvent.keyDown(document.body, { key: " " });
   expect(screen.getByRole("button", { name: t("video.play") })).toBeInTheDocument();
+});
+
+test("Replay shows the tyre pace prediction as a labelled development baseline", async () => {
+  mockReplayApi();
+  renderAt(`/races/${RACE.id}`);
+  expect(await screen.findByText(t("predict.badge"))).toBeInTheDocument();
+  expect(await screen.findByText("+0.42 s")).toBeInTheDocument();
+  expect(screen.getByText("-0.30 s")).toBeInTheDocument();
+  expect(screen.getByText("MEDIUM, 4 laps old")).toBeInTheDocument();
+  expect(screen.getByText(/Fitted on 240 laps from 1 races/)).toBeInTheDocument();
+  // The demo race is in the model's own training data, and the panel must say so.
+  expect(screen.getByText(t("predict.inSample"))).toBeInTheDocument();
+  expect(screen.getByText(t("predict.demo"))).toBeInTheDocument();
+  expect(screen.getByText(/Not a validated tyre-degradation rate/)).toBeInTheDocument();
+  const [path, init] = POST.mock.calls[0] as [string, { body: unknown }];
+  expect(path).toBe("/predict/degradation");
+  expect(init.body).toEqual({ race_id: RACE.id, driver: "ALP", lap: 1, laps_ahead: 0 });
+});
+
+test("a race the model was not trained on gets no in-sample note", async () => {
+  mockReplayApi();
+  POST.mockImplementation(() => ok({ ...PREDICTION, trained_on: ["2023_Another_Grand_Prix"] }));
+  renderAt(`/races/${RACE.id}`);
+  expect((await screen.findAllByText("+0.42 s")).length).toBe(2); // both cards have loaded
+  expect(screen.queryByText(t("predict.inSample"))).not.toBeInTheDocument();
+});
+
+test("a prediction the server refuses shows its reason, not a blank panel", async () => {
+  mockReplayApi();
+  POST.mockImplementation(() =>
+    Promise.resolve({
+      data: undefined,
+      error: { detail: "driver 'ALP' is not running at lap 1" },
+      response: { status: 404 },
+    }),
+  );
+  renderAt(`/races/${RACE.id}`);
+  expect(await screen.findByText(t("predict.unavailable"))).toBeInTheDocument();
+  expect(screen.getByText("driver 'ALP' is not running at lap 1")).toBeInTheDocument();
 });
 
 test("Choosing a focus driver updates the metrics", async () => {

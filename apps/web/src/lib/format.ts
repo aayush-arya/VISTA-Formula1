@@ -17,3 +17,9 @@ export function fmtClock(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
+
+/** 0.4213 -> "+0.42 s", -0.3 -> "-0.30 s". Returns an en dash when the value is missing. */
+export function fmtDelta(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "–";
+  return `${seconds < 0 ? "-" : "+"}${Math.abs(seconds).toFixed(2)} s`;
+}

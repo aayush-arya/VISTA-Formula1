@@ -214,6 +214,29 @@ async function mockApi(page: Page) {
   await page.route(/\/api\//, async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname.replace(/^\/api/, "");
+    if (path === "/predict/degradation") {
+      const req = route.request().postDataJSON() as { driver: string; laps_ahead: number };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          race_id: RACE.id,
+          driver: req.driver,
+          lap: 1,
+          laps_ahead: req.laps_ahead,
+          compound: "MEDIUM",
+          tyre_life_at_prediction: 4 + req.laps_ahead,
+          predicted_delta_s: 0.4213,
+          meaning: "predicted lap time minus the race's reference pace, in seconds",
+          model: "development baseline, linear regression",
+          trained_on: [RACE.id],
+          n_training_laps: 240,
+          is_demo: true,
+          caveat: "Development baseline, not a validated tyre degradation rate.",
+        }),
+      });
+      return;
+    }
     if (path === "/copilot/chat") {
       await route.fulfill({ status: 200, contentType: "text/event-stream", body: CHAT_STREAM });
       return;
@@ -311,6 +334,9 @@ test("replay shows the video frame with a canvas, the track map and playback con
   expect(drawn).toBe(true);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  // The prediction sits apart from the measured values and says what it is.
+  await expect(page.getByText("Development baseline", { exact: true })).toBeVisible();
+  await expect(page.getByText("+0.42 s").first()).toBeVisible();
 });
 
 test("evaluation, models and data screens show real content, not error states", async ({
