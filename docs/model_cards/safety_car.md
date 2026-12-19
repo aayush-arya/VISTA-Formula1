@@ -62,4 +62,15 @@ Lap 1: a safety car started in 5 of 21 races, 23.8% (exact 95% interval 8.2% to 
   not in the model. One season only.
 - A missed message in OpenF1 would be a missed event.
 - The held-out British GP holds one safety car, so even its final test cannot show calibration.
-- The tool and API for the copilot are not connected yet.
+- It says nothing about how long a safety car lasts, or whether a race will be red-flagged.
+
+## Where it is used
+One code path feeds the copilot's `predict_safety_car` tool, `POST /predict/safety-car` and the
+"Safety-car chance" panel on the Replay screen, so the three can never disagree. The model is fitted
+on the 21 non-held-out races (never the British GP) and is **refused** unless it saw at least 5
+safety-car starts after lap 1; with fewer, the API answers 503 and the panel shows the reason, never
+a chance. The demo bundle is one synthetic race, so in demo mode the panel shows that refusal. The
+tool uses only what had happened by the end of the asked lap (a test checks that later laps cannot
+change the answer), reports "no new safety car can start" while one is already out, and marks a
+race that is part of the training data as in-sample. The tool is off by default in the evaluation's
+tool sets, so ablation configurations and their saved answers are unchanged (ADR 0016).
