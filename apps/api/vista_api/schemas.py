@@ -195,6 +195,31 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=2, max_length=500)
 
 
+class DegradationRequest(BaseModel):
+    race_id: str
+    driver: str = Field(description="Driver code")
+    lap: int = Field(ge=1, description="Lap at which the driver's current tyre is read")
+    laps_ahead: int = Field(default=0, ge=0, le=20, description="Predict this many laps later")
+
+
+class DegradationOut(BaseModel):
+    race_id: str
+    driver: str
+    lap: int
+    laps_ahead: int
+    compound: str
+    tyre_life_at_prediction: int
+    predicted_delta_s: float = Field(
+        description="Predicted lap time minus the race's reference pace, in seconds"
+    )
+    meaning: str
+    model: str = Field(description="Which model produced it; a development baseline")
+    trained_on: list[str] = Field(description="Races the model was fitted on (never the held-out one)")
+    n_training_laps: int
+    is_demo: bool = Field(description="True when computed from the synthetic demo bundle")
+    caveat: str
+
+
 class TokenEventOut(BaseModel):
     type: Literal["token"] = "token"
     text: str
