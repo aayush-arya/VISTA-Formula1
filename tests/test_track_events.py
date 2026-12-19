@@ -4,6 +4,7 @@ import pytest
 
 from vista.data.track_events import (
     lap_flags,
+    load_races,
     safety_car_events,
     summarize,
     virtual_safety_car_events,
@@ -79,3 +80,24 @@ def test_summary_of_no_races_is_an_empty_table_with_the_same_columns():
 def test_empty_input_is_an_error():
     with pytest.raises(ValueError):
         lap_flags(pd.DataFrame(columns=["LapNumber", "TrackStatus"]))
+
+
+def _save(folder, race_id):
+    folder.mkdir(parents=True, exist_ok=True)
+    table(
+        {1: ["1"], 2: ["1"]}
+    )[["Driver", "LapNumber", "TrackStatus"]].to_parquet(folder / f"{race_id}.parquet")
+
+
+def test_load_races_never_returns_the_held_out_race(tmp_path):
+    _save(tmp_path / "a", "2023_Dev_GP")
+    _save(tmp_path / "b", "2023_Held_Out_GP")
+    races = load_races([tmp_path / "a", tmp_path / "b"], holdout="2023_Held_Out_GP")
+    assert list(races) == ["2023_Dev_GP"]
+
+
+def test_load_races_rejects_the_same_race_in_two_folders(tmp_path):
+    _save(tmp_path / "a", "2023_Dev_GP")
+    _save(tmp_path / "b", "2023_Dev_GP")
+    with pytest.raises(ValueError, match="more than one folder"):
+        load_races([tmp_path / "a", tmp_path / "b"], holdout=None)

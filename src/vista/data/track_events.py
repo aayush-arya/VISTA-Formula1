@@ -13,6 +13,7 @@ consequences are real limits of this data:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 
@@ -105,3 +106,20 @@ def summarize(laps_by_race: dict[str, pd.DataFrame]) -> pd.DataFrame:
     out = pd.DataFrame(rows, columns=columns)
     out["first_sc_lap"] = out["first_sc_lap"].astype("Int64")
     return out
+
+
+def load_races(dirs: list[Path], holdout: str | None) -> dict[str, pd.DataFrame]:
+    """Lap tables (Driver, LapNumber, TrackStatus) keyed by race id, from several folders.
+
+    The held-out race is always dropped, and the same race in two folders is an error: it would be
+    counted twice. There is deliberately no way to ask for the held-out race here.
+    """
+    races: dict[str, pd.DataFrame] = {}
+    for folder in dirs:
+        for path in sorted(folder.glob("*.parquet")):
+            if path.stem == holdout:
+                continue
+            if path.stem in races:
+                raise ValueError(f"{path.stem} appears in more than one folder")
+            races[path.stem] = pd.read_parquet(path, columns=["Driver", "LapNumber", "TrackStatus"])
+    return races

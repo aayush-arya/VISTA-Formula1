@@ -14,18 +14,9 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from vista.data.track_events import summarize  # noqa: E402
+from vista.data.track_events import load_races, summarize  # noqa: E402
 
 DIRS = [Path("data/processed/laps"), Path("data/processed/safety_car_laps")]
-
-
-def load_races(dirs: list[Path], holdout: str | None) -> dict[str, pd.DataFrame]:
-    races: dict[str, pd.DataFrame] = {}
-    for d in dirs:
-        for f in sorted(d.glob("*.parquet")):
-            if f.stem != holdout:
-                races[f.stem] = pd.read_parquet(f, columns=["Driver", "LapNumber", "TrackStatus"])
-    return races
 
 
 def main() -> None:
