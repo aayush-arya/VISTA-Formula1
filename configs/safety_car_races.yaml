@@ -1,0 +1,39 @@
+# Races added ONLY for the safety-car model (2026-12-19).
+#
+# Why: the five development races in races.yaml contain no safety car at all, and the held-out race
+# (2023 British GP) has the only one. A safety-car model needs events to learn from.
+#
+# Selection rule, fixed before looking at any outcome: EVERY remaining race of the 2023 calendar as
+# OpenF1 lists it (22 races; pre-season testing is not a race and Emilia Romagna was cancelled),
+# minus the six already loaded. Nothing was picked or dropped because of what happened in it, so
+# the safety-car rate is not inflated by choosing eventful races.
+#
+# Kept apart on purpose: these lap tables go to data/processed/safety_car_laps/, never to
+# data/processed/laps/, because the tyre baseline, the evaluation question set and the copilot's
+# model all read every file in that folder, and adding races there would silently change results
+# that are already logged (EXP-005) or in progress.
+#
+#   uv run python scripts/fetch_laps.py --config configs/safety_car_races.yaml \
+#       --out-dir data/processed/safety_car_laps
+#
+# The safety-car model is trained on these plus the five development races. The 2023 British GP
+# stays held out and is not listed here.
+seed: 42
+session: R
+races:
+  - {year: 2023, event: "Saudi Arabian Grand Prix"}
+  - {year: 2023, event: "Australian Grand Prix"}
+  - {year: 2023, event: "Azerbaijan Grand Prix"}
+  - {year: 2023, event: "Miami Grand Prix"}
+  - {year: 2023, event: "Spanish Grand Prix"}
+  - {year: 2023, event: "Canadian Grand Prix"}
+  - {year: 2023, event: "Austrian Grand Prix"}
+  - {year: 2023, event: "Belgian Grand Prix"}
+  - {year: 2023, event: "Dutch Grand Prix"}
+  - {year: 2023, event: "Singapore Grand Prix"}
+  - {year: 2023, event: "Japanese Grand Prix"}
+  - {year: 2023, event: "Qatar Grand Prix"}
+  - {year: 2023, event: "United States Grand Prix"}
+  - {year: 2023, event: "Mexico City Grand Prix"}
+  - {year: 2023, event: "São Paulo Grand Prix"}
+  - {year: 2023, event: "Las Vegas Grand Prix"}

@@ -20,10 +20,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/races.yaml")
     ap.add_argument("--source", choices=["openf1", "fastf1"], default="openf1")
+    ap.add_argument(
+        "--out-dir", default="data/processed/laps",
+        help="Where to write the lap tables. Several scripts read EVERY file in the default folder, "
+        "so races that must stay out of the tyre baseline and the evaluation go elsewhere.",
+    )
     args = ap.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
-    out_dir = Path("data/processed/laps")
+    out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if args.source == "openf1":
