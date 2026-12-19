@@ -10,6 +10,15 @@ tyre-degradation model.** Code: `src/vista/models/tyre_baseline.py`.
 A reference point for later prediction models and for the copilot ablations. Not for real race
 decisions.
 
+## Where it is used
+The linear model, fitted on every development race and never on the held-out race, feeds three
+places through one code path: the copilot's `predict_degradation` tool, `POST /predict/degradation`
+and the "Tyre pace prediction" panel on the Replay screen. The panel is labelled a development
+baseline and states what it was fitted on. For a development race the race is part of the training
+data, so the number shown there is in-sample and is not a test; the panel says so. Only the held-out
+race is out-of-sample, and its results are reported through the evaluation protocol, not read off
+the screen.
+
 ## Data
 OpenF1 laps for 5 development races (2023 Italian, Monaco, Bahrain, Hungarian, Abu Dhabi), cleaned
 to dry-tyre laps on green-flag track status, excluding in/out laps and lap 1. Official results from
