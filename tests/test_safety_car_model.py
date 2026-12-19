@@ -108,6 +108,19 @@ def test_predictions_are_floored_so_log_loss_stays_finite():
     assert (m.predict(rows) >= PROB_FLOOR).all()
 
 
+def test_a_model_remembers_which_races_it_was_fitted_on_and_whether_it_saw_enough_events():
+    few = fit_hazard([_signal_table()], ["progress"], race_ids=["2023_B_GP"])
+    assert few.trained_on == ["2023_B_GP"]
+    assert few.n_events == few.n_start_events + few.n_later_events
+    assert few.is_usable  # 32 onsets after lap 1 in the signal table
+    quiet = hz([(n, n / 10, n == 1, False, False) for n in range(1, 11)])
+    assert not fit_hazard([quiet, quiet], [], race_ids=["a", "b"]).is_usable  # no events at all
+    one = hz([(n, n / 10, n == 1, False, n == 4) for n in range(1, 11)])
+    assert not fit_hazard([one, quiet], []).is_usable  # one event is not enough either
+    with pytest.raises(ValueError, match="one entry per table"):
+        fit_hazard([quiet], [], race_ids=["a", "b"])
+
+
 def test_fitting_nothing_is_an_error():
     with pytest.raises(ValueError):
         fit_hazard([], [])

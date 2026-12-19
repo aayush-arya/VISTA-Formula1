@@ -12,7 +12,7 @@ this is a very small-data model; see docs/model_cards/safety_car.md for what tha
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -22,6 +22,10 @@ from sklearn.linear_model import LogisticRegression
 from vista.data.track_events import lap_flags, safety_car_events
 
 PROB_FLOOR = 1e-4  # keeps log loss finite; far below any rate seen in the data
+# A model fitted on fewer safety-car starts than this after lap 1 is refused by the copilot and the
+# API. Without it, a fit on races that happen to hold no safety car would report a tiny "chance"
+# that only reflects the lack of events.
+MIN_LATER_EVENTS = 5
 FEATURE_SETS: dict[str, list[str]] = {
     "constant": [],
     "progress": ["progress"],
@@ -81,6 +85,16 @@ class SafetyCarHazard:
     n_start_events: int
     n_later_events: int
     n_later_laps: int
+    trained_on: list[str] = field(default_factory=list)  # race ids, when the caller supplied them
+
+    @property
+    def n_events(self) -> int:
+        return self.n_start_events + self.n_later_events
+
+    @property
+    def is_usable(self) -> bool:
+        """Enough safety-car starts after lap 1 to say anything at all."""
+        return self.n_later_events >= MIN_LATER_EVENTS
 
     def onset_probability(self, lap: int, progress: float, yellow_prev: bool = False) -> float:
         """Probability that a safety car period starts on this lap, given none is running."""
@@ -115,10 +129,14 @@ class SafetyCarHazard:
         return 1.0 - stay
 
 
-def fit_hazard(tables: list[pd.DataFrame], features: list[str]) -> SafetyCarHazard:
+def fit_hazard(
+    tables: list[pd.DataFrame], features: list[str], race_ids: list[str] | None = None
+) -> SafetyCarHazard:
     """Fit on whole races. `tables` are `hazard_table` outputs, one per race."""
     if not tables:
         raise ValueError("no races to fit")
+    if race_ids is not None and len(race_ids) != len(tables):
+        raise ValueError("race_ids must have one entry per table")
     data = pd.concat(tables, ignore_index=True)
     first, later = data[data["first_lap"]], data[~data["first_lap"]]
     start_events = int(first["onset"].sum())
@@ -137,6 +155,7 @@ def fit_hazard(tables: list[pd.DataFrame], features: list[str]) -> SafetyCarHaza
         n_start_events=start_events,
         n_later_events=later_events,
         n_later_laps=len(later),
+        trained_on=sorted(race_ids) if race_ids is not None else [],
     )
 
 
