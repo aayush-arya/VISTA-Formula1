@@ -215,9 +215,11 @@ def lap_one_rate(tables: dict[str, pd.DataFrame]) -> tuple[int, int, float, floa
 
 def paired_race_bootstrap(
     results: pd.DataFrame, model: str, baseline: str = "constant", metric: str = "logloss_sum",
-    draws: int = 4000, seed: int = 0,
+    draws: int = 4000, seed: int = 0, n_col: str = "laps",
 ) -> dict[str, float]:
-    """Mean per-lap difference (model minus baseline) with a 95% interval that resamples races.
+    """Mean per-observation difference (model minus baseline), 95% interval resampling races.
+
+    `n_col` names the column holding each race's number of observations (laps here).
 
     Negative favours the model. Whole races are the unit that is resampled, because laps within a
     race share their weather, track and incidents.
@@ -226,7 +228,7 @@ def paired_race_bootstrap(
     b = results[results["model"] == baseline].set_index("race_id")
     races = a.index.to_numpy()
     delta = (a[metric] - b.loc[races, metric]).to_numpy()
-    laps = a["laps"].to_numpy(dtype=float)
+    laps = a[n_col].to_numpy(dtype=float)
     point = float(delta.sum() / laps.sum())
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(races), size=(draws, len(races)))
