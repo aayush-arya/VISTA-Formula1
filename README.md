@@ -13,6 +13,7 @@ explain and recommend decisions with traceable numbers and citations.
 | Data pipeline (FastF1) | `src/vista/data` | started |
 | Tyre degradation baseline | `src/vista/models` | started |
 | Safety-car onset prior | `src/vista/models` | built; rough prior from 15 events, see its model card |
+| Undercut outcome prior | `src/vista/models` | development result from 78 attempts; not wired in, see its model card |
 | Perception (YOLOv8 + ByteTrack, OCR) | `src/vista/perception` | planned |
 | Video-telemetry sync | `src/vista/sync` | planned |
 | Copilot (tools + RAG) | `src/vista/copilot` | planned |
