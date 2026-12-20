@@ -120,9 +120,11 @@ class GeminiProvider:
         clock: Callable[[], float] = time.monotonic,
         secrets: Sequence[str] = (),
         throttle: Throttle | None = None,
+        max_output_tokens: int = MAX_OUTPUT_TOKENS,
     ) -> None:
         self.client = client
         self.model = model
+        self.max_output_tokens = max_output_tokens
         self.name = f"gemini:{model}"
         self.min_interval_s = min_interval_s
         self._sleep = sleep
@@ -205,7 +207,7 @@ class GeminiProvider:
         kwargs: dict[str, Any] = {
             "model": self.model,
             "input": payload,
-            "generation_config": {"max_output_tokens": MAX_OUTPUT_TOKENS},
+            "generation_config": {"max_output_tokens": self.max_output_tokens},
         }
         if system:
             kwargs["system_instruction"] = system
