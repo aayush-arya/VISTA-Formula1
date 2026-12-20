@@ -37,6 +37,13 @@ SYSTEM_PROMPT = (
     "If the tools cannot support an answer, say so."
 )
 
+# For a configuration with no tools at all (ablation A). The normal prompt tells the model to use
+# tools that do not exist, and the real model then tried to call one and returned nothing.
+SYSTEM_PROMPT_NO_TOOLS = (
+    "You are a Formula 1 race strategy assistant. You have no tools and no access to race data. "
+    "Answer from your own knowledge. If you do not know, say so instead of guessing."
+)
+
 
 @dataclass(frozen=True)
 class AgentConfig:
@@ -138,7 +145,8 @@ class CopilotAgent:
     def stream(self, question: str, context: ChatContext) -> Iterator[Event]:
         self.last_trace = Trace()
         user_text = context.render(question)
-        messages = [Message("system", SYSTEM_PROMPT), Message("user", user_text)]
+        system = SYSTEM_PROMPT if self.tools.specs() else SYSTEM_PROMPT_NO_TOOLS
+        messages = [Message("system", system), Message("user", user_text)]
         results: list[dict[str, Any]] = []  # data of every successful tool call, plus errors
         evidence_calls = repairs = 0
         errors: list[str] = []

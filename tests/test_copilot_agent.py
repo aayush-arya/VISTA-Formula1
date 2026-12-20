@@ -166,3 +166,31 @@ def test_trace_latency_uses_the_injected_clock():
                          clock=lambda: float(next(ticks)))
     list(agent.stream("q", CTX))
     assert agent.last_trace.steps[0].latency_s == pytest.approx(1.0)
+
+
+
+class NoTools(FakeTools):
+    def specs(self) -> list[ToolSpec]:
+        return []
+
+
+class SystemSpy:
+    name, is_mock = "spy", True
+
+    def __init__(self) -> None:
+        self.systems: list[str] = []
+
+    def complete(self, messages, tools):
+        self.systems.append(messages[0].content)
+        return ProviderResponse(content="ANSWER: 1")
+
+
+def test_a_configuration_with_no_tools_is_told_it_has_none_and_the_others_are_not():
+    from vista.copilot.agent import SYSTEM_PROMPT, SYSTEM_PROMPT_NO_TOOLS
+
+    assert "no tools" in SYSTEM_PROMPT_NO_TOOLS and "Use the tools" not in SYSTEM_PROMPT_NO_TOOLS
+    spy = SystemSpy()
+    plain = AgentConfig(require_evidence=False, number_check=False, citation_check=False)
+    list(CopilotAgent(spy, NoTools(), plain).stream("q", CTX))
+    list(CopilotAgent(spy, FakeTools(), plain).stream("q", CTX))
+    assert spy.systems == [SYSTEM_PROMPT_NO_TOOLS, SYSTEM_PROMPT]

@@ -270,6 +270,8 @@ def run_evaluation(
         answerer = build_answerer(cfg, tooling, dev_races, provider)
         if inputs.cache_dir is not None and provider is not None and cfg.kind == "llm":
             scope = f"{cfg.key}|{','.join(cfg.tools)}|{cfg.guardrails}"
+            if not cfg.tools:
+                scope += "|no-tools-prompt"  # answers made under the old prompt must not be reused
             answerer = CachedAnswerer(answerer, inputs.cache_dir, provider.name, scope,
                                       inputs.progress)
         for i, q in enumerate(questions, 1):
