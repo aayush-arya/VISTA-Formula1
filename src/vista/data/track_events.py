@@ -108,8 +108,11 @@ def summarize(laps_by_race: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return out
 
 
-def load_races(dirs: list[Path], holdout: str | None) -> dict[str, pd.DataFrame]:
-    """Lap tables (Driver, LapNumber, TrackStatus) keyed by race id, from several folders.
+def load_races(
+    dirs: list[Path], holdout: str | None,
+    columns: tuple[str, ...] = ("Driver", "LapNumber", "TrackStatus"),
+) -> dict[str, pd.DataFrame]:
+    """Lap tables (by default Driver, LapNumber, TrackStatus) keyed by race id, from several folders.
 
     The held-out race is always dropped, and the same race in two folders is an error: it would be
     counted twice. There is deliberately no way to ask for the held-out race here.
@@ -121,5 +124,5 @@ def load_races(dirs: list[Path], holdout: str | None) -> dict[str, pd.DataFrame]
                 continue
             if path.stem in races:
                 raise ValueError(f"{path.stem} appears in more than one folder")
-            races[path.stem] = pd.read_parquet(path, columns=["Driver", "LapNumber", "TrackStatus"])
+            races[path.stem] = pd.read_parquet(path, columns=list(columns))
     return races
