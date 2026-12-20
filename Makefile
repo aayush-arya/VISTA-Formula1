@@ -14,6 +14,8 @@ uncertainty:
 safety-car:
 	python scripts/count_track_events.py
 	python scripts/run_safety_car.py
+undercut:
+	python scripts/run_undercut.py
 eval:
 	python scripts/run_eval.py
 test:
