@@ -14,10 +14,12 @@ from pydantic import BaseModel, Field, ValidationError
 
 from vista.copilot.rules import RuleIndex
 from vista.copilot.types import ToolResult, ToolSpec
+from vista.data.pit_events import GAP_MAX_S, RESPONSE_MAX_LAPS
 from vista.data.race_state import compute_state
 from vista.data.track_events import lap_flags
 from vista.models.degradation import FittedDegradation
 from vista.models.safety_car import SafetyCarHazard
+from vista.models.undercut import UndercutModel
 
 
 class Tools(Protocol):
@@ -42,6 +44,7 @@ class ToolContext:
     laps_for: Callable[[str], pd.DataFrame]  # raises LookupError for an unknown race
     degradation: FittedDegradation | None = None
     safety_car: SafetyCarHazard | None = None
+    undercut: UndercutModel | None = None
     rules: RuleIndex | None = None
     is_demo: bool = True
 
@@ -65,6 +68,12 @@ class PredictSafetyCarInput(BaseModel):
     laps_ahead: int = Field(
         default=10, ge=1, le=20, description="Window, in laps, for the chance of at least one"
     )
+
+
+class PredictUndercutInput(BaseModel):
+    race_id: str
+    driver: str = Field(description="Driver code of the car that would come into the pits")
+    lap: int = Field(ge=2, description="Lap just completed; the car would pit on the next lap")
 
 
 class SearchRulesInput(BaseModel):
@@ -191,6 +200,59 @@ def _predict_safety_car(ctx: ToolContext, args: PredictSafetyCarInput) -> dict[s
     return out
 
 
+def _predict_undercut(ctx: ToolContext, args: PredictUndercutInput) -> dict[str, Any]:
+    model = ctx.undercut
+    if model is None or not model.is_usable:
+        raise ToolError(
+            "no undercut model is loaded (it needs real race data with enough undercut attempts)",
+            "unavailable",
+        )
+    laps = _laps(ctx, args.race_id)
+    total = int(laps["LapNumber"].max())
+    if args.lap + 3 > total:
+        raise ToolError(f"lap {args.lap + 1} is too late in a {total}-lap race for an undercut", "invalid")
+    try:
+        state = compute_state(laps, args.lap)
+    except ValueError as exc:
+        raise ToolError(str(exc), "not_found") from exc
+    me = next((d for d in state.drivers if d.driver == args.driver), None)
+    if me is None:
+        raise ToolError(f"driver {args.driver!r} is not running at lap {args.lap}", "not_found")
+    if state.flag in ("SC", "VSC", "RED"):
+        raise ToolError("a safety car or red flag is out; the undercut model does not cover that", "invalid")
+    if me.position == 1 or me.gap_to_ahead_s is None:
+        raise ToolError(f"{args.driver} is leading: there is no car ahead to undercut", "invalid")
+    rival = next((d for d in state.drivers if d.position == me.position - 1), None)
+    if rival is None or me.tyre_life is None or rival.tyre_life is None:
+        raise ToolError("the tyre age of one of the two cars is unknown", "unavailable")
+    if me.gap_to_ahead_s > GAP_MAX_S:
+        raise ToolError(
+            f"the car ahead is {_r(me.gap_to_ahead_s, 1)} s away; the model was fitted on gaps up "
+            f"to {GAP_MAX_S:g} s", "invalid",
+        )
+    progress = (args.lap + 1) / total
+    p = model.p_success(float(me.gap_to_ahead_s), float(rival.tyre_life - me.tyre_life), progress)
+    return {
+        "race_id": args.race_id, "driver": args.driver, "lap": args.lap,
+        "car_ahead": rival.driver, "gap_to_car_ahead_s": _r(me.gap_to_ahead_s),
+        "driver_tyre_age": me.tyre_life, "car_ahead_tyre_age": rival.tyre_life,
+        "chance_comes_out_ahead_percent": _r(100 * p, 1),
+        "more_likely_outcome": "ahead" if p >= 0.5 else "behind",
+        "meaning": (
+            f"if {args.driver} pits next lap and the car ahead stays out, then pits within "
+            f"{RESPONSE_MAX_LAPS} laps, the chance {args.driver} is in front once both have stopped"
+        ),
+        "model": "development logistic model on gap, tyre-age difference and race progress",
+        "n_training_attempts": model.n_attempts, "n_training_races": len(model.trained_on),
+        "race_in_training_data": args.race_id in model.trained_on,
+        "is_demo": ctx.is_demo,
+        "caveat": (
+            "A rough prior from a few dozen undercut attempts, only for cases where the car ahead "
+            "does stop soon. Not a forecast."
+        ),
+    }
+
+
 def _search_rules(ctx: ToolContext, args: SearchRulesInput) -> dict[str, Any]:
     if ctx.rules is None:
         raise ToolError("no regulations are loaded", "unavailable")
@@ -243,11 +305,11 @@ class ToolRegistry:
 
 def build_registry(
     ctx: ToolContext, *, rules: bool = True, predictions: bool = True, state: bool = True,
-    safety_car: bool = False,
+    safety_car: bool = False, undercut: bool = False,
 ) -> ToolRegistry:
     """The standard tool set. The flags let the ablation configurations switch tools off.
 
-    `safety_car` is off by default on purpose: the evaluation's configurations are defined by the
+    `safety_car` and `undercut` are off by default on purpose: the evaluation's configurations are defined by the
     tools they list, and their saved answers must stay valid, so a new tool is opt-in.
     """
     reg = ToolRegistry()
@@ -269,6 +331,13 @@ def build_registry(
             "Chance that a safety car starts on the next lap and within the next few laps, from a "
             "rough prior fitted on a few races. Not a forecast.",
             PredictSafetyCarInput, lambda a: _predict_safety_car(ctx, a),
+        )
+    if undercut:
+        reg.register(
+            "predict_undercut",
+            "Chance that a driver who pits on the next lap comes out ahead of the car directly "
+            "ahead of them once that car has pitted too. Rough prior; gaps up to 3 s only.",
+            PredictUndercutInput, lambda a: _predict_undercut(ctx, a),
         )
     if rules:
         reg.register(

@@ -22,7 +22,7 @@ from sklearn.preprocessing import StandardScaler
 from vista.models.safety_car import paired_race_bootstrap
 
 __all__ = [
-    "AGE_CLIP", "FEATURE_SETS", "MIN_ATTEMPTS", "PROB_BOUNDS", "UndercutModel", "fit_undercut",
+    "AGE_CLIP", "DEFAULT_FEATURES", "FEATURE_SETS", "MIN_ATTEMPTS", "PROB_BOUNDS", "UndercutModel", "fit_undercut",
     "loro", "loro_predictions", "paired_race_bootstrap",
 ]
 
@@ -33,6 +33,7 @@ PROB_BOUNDS = (0.02, 0.98)
 MIN_ATTEMPTS = 30
 MIN_PER_OUTCOME = 5
 
+DEFAULT_FEATURES = "gap+age+progress"  # the model named before any result was seen
 FEATURE_SETS: dict[str, list[str]] = {
     "constant": [],
     "gap": ["gap_s"],

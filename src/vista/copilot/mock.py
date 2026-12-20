@@ -18,6 +18,13 @@ CONTEXT = re.compile(r"race_id=(\S+) lap=(\d+) driver=(\S+)")
 QUESTION = re.compile(r"^Question: (.*)$", re.MULTILINE)
 NEXT_LAP = re.compile(r"\bnext lap\b")
 TYRE_WORDS = ("tyre", "tire", "degrad", "pace", "stint", "compound", "wear")
+UNDERCUT = re.compile(r"\bpits?\b.*\bahead of\b|\bundercut\b")
+
+
+def driver_ok(ctx: re.Match[str]) -> bool:
+    return ctx.group(3) != "none"
+
+
 SAFETY_CAR_RISK_WORDS = ("chance", "likel", "probab", "risk", "odds", "will there be")
 RULE_WORDS = (
     "rule", "regulation", "allowed", "article", "penalty", "overtake", "safety car",
@@ -58,6 +65,9 @@ class RuleBasedMockProvider:
                 if NEXT_LAP.search(low):
                     pargs["laps_ahead"] = 1
                 calls.append(ToolCall("call-2", "predict_degradation", pargs))
+        if ctx and driver_ok(ctx) and "predict_undercut" in available and UNDERCUT.search(low):
+            calls.append(ToolCall("call-5", "predict_undercut", {
+                "race_id": ctx.group(1), "driver": ctx.group(3), "lap": int(ctx.group(2))}))
         asks_chance = "safety car" in low and any(w in low for w in SAFETY_CAR_RISK_WORDS)
         if ctx and asks_chance and "predict_safety_car" in available:
             calls.append(
@@ -83,6 +93,13 @@ class RuleBasedMockProvider:
                     f"{data['tyre_life_at_prediction']} laps, the development baseline predicts a "
                     f"lap time {data['predicted_delta_s']} s versus the reference pace. "
                     "This is a baseline, not a validated degradation rate."
+                )
+            elif m.name == "predict_undercut":
+                yes = "YES" if data["more_likely_outcome"] == "ahead" else "NO"
+                parts.append(
+                    f"The development model puts the chance that {data['driver']} comes out ahead "
+                    f"of {data['car_ahead']} at {data['chance_comes_out_ahead_percent']} percent. "
+                    "It is a rough prior, not a forecast.\nANSWER: " + yes
                 )
             elif m.name == "predict_safety_car":
                 parts.append(self._safety_car(data))
