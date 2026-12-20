@@ -1,0 +1,19 @@
+# Strategy questions: "will this undercut work?", with the answer read from what happened in the
+# race (see docs/adr/0018-strategy-questions.md). Development races only; a real model on a FREE
+# request quota. Configuration B is left out (no real regulations are loaded).
+#
+# Unlike the state questions, the truth here does not come from any tool a system is given.
+# The undercut tool is fitted on every other race, never on the race being asked about.
+#
+# Run with --include-extra-races so the questions come from all 21 non-held-out races (about 77
+# questions) and not only the five development ones (about 31): 31 questions cannot separate the
+# configurations.
+seed: 42
+kinds: [undercut]
+undercut_per_race: 8   # at most 8 per race
+n_boot: 2000
+ablations:
+  - {key: A, label: "LLM only", tools: [], guardrails: false, kind: llm}
+  - {key: C, label: "+ prediction tools", tools: [search_rules, predict_degradation, predict_undercut], guardrails: true, kind: llm}
+  - {key: D, label: "+ race state (video-state stand-in)", tools: [search_rules, predict_degradation, predict_undercut, get_race_state], guardrails: true, kind: llm}
+  - {key: E, label: "Rule-based policy, no LLM", tools: [search_rules, predict_degradation, predict_undercut, get_race_state], guardrails: false, kind: policy}

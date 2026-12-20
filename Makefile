@@ -16,6 +16,8 @@ safety-car:
 	python scripts/run_safety_car.py
 undercut:
 	python scripts/run_undercut.py
+strategy-offline:
+	python scripts/run_eval.py --config configs/eval_strategy_dev.yaml --include-extra-races --out reports/eval_strategy_offline --run-id strategy-offline
 eval:
 	python scripts/run_eval.py
 test:

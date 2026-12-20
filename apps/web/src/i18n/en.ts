@@ -130,6 +130,7 @@ export const en = {
   "eval.kind.compound": "Compound",
   "eval.kind.flag": "Track status",
   "eval.kind.degradation": "Next-lap delta",
+  "eval.kind.undercut": "Undercut call",
   "eval.kind.rule": "Rule lookup",
   "eval.configPicker": "Show errors for configuration",
   "eval.noErrors": "No wrong answers in this configuration.",
