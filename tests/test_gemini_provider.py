@@ -200,3 +200,35 @@ def test_the_factory_explains_a_missing_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(ProviderError, match="GEMINI_API_KEY"):
         build_gemini_provider()
+
+
+def failed(iid: str = "f1", code: str = "malformed_tool_call"):
+    return SimpleNamespace(
+        id=iid, status="failed", steps=None, output_text="",
+        errors=[SimpleNamespace(code=code, message="Model generated invalid JSON syntax")],
+        usage=SimpleNamespace(total_input_tokens=10, total_output_tokens=0),
+    )
+
+
+def test_a_failed_interaction_is_retried_and_a_later_success_is_used():
+    p, client, clock = provider([failed(), interaction("i1", "ok")])
+    assert p.complete(QUESTION, []).content == "ok"
+    assert len(client.requests) == 2 and clock.sleeps  # waited before the retry
+
+
+def test_a_persistently_failed_interaction_raises_with_its_code_and_never_returns_empty_text():
+    p, client, _ = provider([failed()] * 5)
+    with pytest.raises(ProviderError, match="malformed_tool_call"):
+        p.complete(QUESTION, [])
+    assert len(client.requests) == 3  # one try and two retries
+
+
+def test_a_reply_with_no_text_and_no_tool_call_is_an_error_not_an_answer():
+    p, _, _ = provider([interaction("i1", "   ")])
+    with pytest.raises(ProviderError, match="empty reply"):
+        p.complete(QUESTION, [])
+
+
+def test_a_reply_that_is_only_a_tool_call_is_still_fine():
+    p, _, _ = provider([interaction("i1", "", (("c1", "get_race_state", {}),))])
+    assert p.complete(QUESTION, [SPEC]).tool_calls[0].name == "get_race_state"

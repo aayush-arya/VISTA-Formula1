@@ -34,6 +34,7 @@ DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_MIN_INTERVAL_S = 4.5  # 15 requests per minute is 4 s apart; keep a margin
 RATE_WAIT_S = 35.0  # a per-minute limit clears within a minute
 TRANSIENT_WAITS_S = (5.0, 15.0, 45.0)
+FAILED_WAITS_S = (3.0, 8.0)  # an interaction that came back with status "failed"
 RATE_ATTEMPTS = 4
 MAX_OUTPUT_TOKENS = 2048
 
@@ -178,7 +179,7 @@ class GeminiProvider:
         return text
 
     def _create(self, **kwargs: Any) -> Any:
-        rate_tries = transient_tries = 0
+        rate_tries = transient_tries = failed_tries = 0
         while True:
             self._throttle.wait()
             try:
@@ -198,6 +199,19 @@ class GeminiProvider:
                     continue
                 raise ProviderError(f"{kind} error from the API: {detail}") from None
             self.requests += 1
+            if getattr(interaction, "status", None) == "failed":
+                # The API can answer HTTP 200 with status "failed" and no text (seen with code
+                # malformed_tool_call). It must never become an empty answer.
+                self.last_raw = repr(interaction)[:4000]
+                if failed_tries < len(FAILED_WAITS_S):
+                    self._sleep(FAILED_WAITS_S[failed_tries])
+                    failed_tries += 1
+                    continue
+                errors = getattr(interaction, "errors", None) or []
+                detail = self._redact("; ".join(
+                    f"{getattr(e, 'code', '?')}: {getattr(e, 'message', e)}" for e in errors
+                ) or "no error detail")[:600]
+                raise ProviderError(f"the interaction failed: {detail}")
             return interaction
 
     def complete(
@@ -234,6 +248,10 @@ class GeminiProvider:
                     arguments=dict(args),
                 ))
         text = getattr(interaction, "output_text", None) or ""
+        if not text.strip() and not calls:
+            raise ProviderError(
+                f"empty reply (status {getattr(interaction, 'status', None)!r}, no text and no tool call)"
+            )
         return ProviderResponse(content=text, tool_calls=tuple(calls))
 
 
