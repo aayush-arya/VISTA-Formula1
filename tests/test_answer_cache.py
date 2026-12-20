@@ -103,3 +103,12 @@ def test_an_empty_cached_answer_is_never_served_and_is_asked_again(tmp_path):
     assert second.text == "P1" and inner.calls == 2
     assert CachedAnswerer(inner, tmp_path, "gemini:m", "A||False").answer(Q).text == "P1"
     assert inner.calls == 2  # and the real answer replaced it
+
+
+def test_the_cache_scope_does_not_depend_on_the_order_a_set_happens_to_iterate_in():
+    from vista.evaluation.ablations import AblationConfig
+    from vista.evaluation.runner import cache_scope
+
+    cfg = AblationConfig("D", "x", frozenset({"search_rules", "predict_degradation", "get_race_state"}), True)
+    assert cache_scope(cfg) == "D|get_race_state,predict_degradation,search_rules|True"
+    assert cache_scope(AblationConfig("A", "x", frozenset(), False)) == "A||False|no-tools-prompt"

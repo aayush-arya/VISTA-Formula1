@@ -138,6 +138,16 @@ class _Tooling:
         return factory
 
 
+def cache_scope(cfg: AblationConfig) -> str:
+    """Identifies a configuration in the answer cache. The tool names are SORTED: a frozenset of
+    strings iterates in a different order in every Python process, which silently made some saved
+    answers unreachable on the next run."""
+    scope = f"{cfg.key}|{','.join(sorted(cfg.tools))}|{cfg.guardrails}"
+    if not cfg.tools:
+        scope += "|no-tools-prompt"  # answers made under the old prompt must not be reused
+    return scope
+
+
 def build_answerer(
     cfg: AblationConfig, tooling: _Tooling, dev_races: list[str], provider: LLMProvider | None,
 ) -> Answerer:
@@ -269,10 +279,7 @@ def run_evaluation(
     for cfg in settings.ablations:
         answerer = build_answerer(cfg, tooling, dev_races, provider)
         if inputs.cache_dir is not None and provider is not None and cfg.kind == "llm":
-            scope = f"{cfg.key}|{','.join(cfg.tools)}|{cfg.guardrails}"
-            if not cfg.tools:
-                scope += "|no-tools-prompt"  # answers made under the old prompt must not be reused
-            answerer = CachedAnswerer(answerer, inputs.cache_dir, provider.name, scope,
+            answerer = CachedAnswerer(answerer, inputs.cache_dir, provider.name, cache_scope(cfg),
                                       inputs.progress)
         for i, q in enumerate(questions, 1):
             if inputs.progress and i % 10 == 1:
