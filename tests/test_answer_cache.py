@@ -86,3 +86,20 @@ def test_a_run_stopped_by_the_daily_quota_resumes_from_the_cache(tmp_path):
     total = sum(1 for _ in (tmp_path / "limited").glob("*.json"))
     assert total >= 5  # day one's answers were kept
     assert day2.used == total - 5  # and cost nothing the second day
+
+
+def test_an_empty_cached_answer_is_never_served_and_is_asked_again(tmp_path):
+    class Scripted:
+        calls = 0
+
+        def answer(self, q):
+            self.calls += 1
+            return AnswerRecord("" if self.calls == 1 else "P1", "answer", provider="p", prompt="x")
+
+    inner = Scripted()
+    first = CachedAnswerer(inner, tmp_path, "gemini:m", "A||False").answer(Q)
+    assert first.text == ""  # the stored empty record (as from an older run)
+    second = CachedAnswerer(inner, tmp_path, "gemini:m", "A||False").answer(Q)
+    assert second.text == "P1" and inner.calls == 2
+    assert CachedAnswerer(inner, tmp_path, "gemini:m", "A||False").answer(Q).text == "P1"
+    assert inner.calls == 2  # and the real answer replaced it

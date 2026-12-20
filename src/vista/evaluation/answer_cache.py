@@ -48,8 +48,10 @@ class CachedAnswerer:
 
         path = self._path(q, prompt_for(q))
         if path.exists():
-            self.hits += 1
-            return AnswerRecord(**json.loads(path.read_text(encoding="utf-8")))
+            cached = AnswerRecord(**json.loads(path.read_text(encoding="utf-8")))
+            if cached.text.strip():  # an empty answer is never a real one: ask again
+                self.hits += 1
+                return cached
         self.misses += 1
         record = self.inner.answer(q)  # may raise: nothing is stored for a failed question
         tmp = path.with_suffix(".tmp")
