@@ -106,9 +106,16 @@ def _degradation(text: str) -> float | None:
     return None if v is None else float(v)
 
 
+def _yes_no(text: str) -> str | None:
+    """YES or NO only when the answer line or a line of the text STARTS with it. A "no" buried in a
+    sentence ("there is no way to know") is not an answer."""
+    m = re.search(r"^\s*(?:answer\s*:\s*)?(yes|no)\b", text, re.IGNORECASE | re.MULTILINE)
+    return None if m is None else m.group(1).upper()
+
+
 EXTRACTORS = {
     "position": _position, "gap_ahead": _seconds, "tyre_age": _tyre_age,
-    "compound": _compound, "flag": _flag, "degradation": _degradation,
+    "compound": _compound, "flag": _flag, "degradation": _degradation, "undercut": _yes_no,
 }
 
 
@@ -155,7 +162,7 @@ def score_answer(
     ungrounded = bool(unsup) or not tool_data
     if ungrounded:
         cat: Category = "unsupported_claim"
-    elif q.kind == "degradation":
+    elif q.kind in ("degradation", "undercut"):
         cat = "prediction_error"
     else:
         cat = "misread_tool"

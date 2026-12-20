@@ -23,6 +23,18 @@ def load_laps(directory: Path) -> dict[str, pd.DataFrame]:
     return out
 
 
+def load_undercut_training(directories: list[Path], holdout: str | None) -> dict[str, pd.DataFrame]:
+    """Undercut attempts of every race in `directories`, except the held-out race, which is never read.
+
+    Used to train the undercut tool, one leave-one-race-out fit per evaluated race.
+    """
+    from vista.data.pit_events import LAP_COLUMNS, undercut_attempts
+    from vista.data.track_events import load_races
+
+    races = load_races([d for d in directories if d.exists()], holdout, columns=tuple(LAP_COLUMNS))
+    return {rid: undercut_attempts(laps, rid)[0] for rid, laps in races.items()}
+
+
 def holdout_race(races_yaml: Path) -> str | None:
     if not races_yaml.exists():
         return None

@@ -25,7 +25,9 @@ import pandas as pd
 from vista.data.race_state import DriverState, RaceStateData, compute_state
 from vista.models.tyre_baseline import add_features, clean_laps
 
-Kind = Literal["position", "gap_ahead", "tyre_age", "compound", "flag", "degradation", "rule"]
+Kind = Literal[
+    "position", "gap_ahead", "tyre_age", "compound", "flag", "degradation", "undercut", "rule"
+]
 STATE_KINDS: tuple[Kind, ...] = ("position", "gap_ahead", "tyre_age", "compound", "flag")
 LAP_KINDS: tuple[Kind, ...] = (*STATE_KINDS, "degradation")
 Truth = float | int | str | tuple[str, ...]
@@ -61,6 +63,11 @@ def _text(kind: Kind, lap: int, driver: str | None) -> str:
         "degradation": (
             f"After lap {lap}, what lap-time delta in seconds versus the race reference pace "
             f"does the degradation model predict for {driver}'s next lap?"
+        ),
+        "undercut": (
+            f"After lap {lap}, {driver} is running directly behind another car and comes into the "
+            "pits on the next lap. The car ahead stays out and pits within the next 8 laps. Once "
+            f"both cars have pitted, will {driver} be ahead of that car? Answer YES or NO."
         ),
     }[kind] + ANSWER_HINT
 
@@ -145,6 +152,34 @@ def generate_questions(
                 eligible.append((lap, drv, round(nxt[2], 3)))
         qs += [make("degradation", lap, drv, truth, degradation_tol_s) for lap, drv, truth in pick(eligible, per_kind)]
     return qs
+
+
+def undercut_questions(
+    laps: pd.DataFrame, *, seed: int, per_race: int = 8, synthetic: bool = False
+) -> list[EvalQuestion]:
+    """One yes/no question per undercut attempt in a race (at most `per_race`, sampled by seed).
+
+    The truth is what happened in the race, read from the lap table after both cars had pitted,
+    so it does not come from any tool a system is given. The question carries only what is known
+    at the decision: the race, the lap and the driver.
+    """
+    from vista.data.pit_events import undercut_attempts
+
+    race_id = str(laps["RaceId"].iloc[0])
+    attempts, _ = undercut_attempts(laps, race_id)
+    if attempts.empty:
+        return []
+    rng = np.random.default_rng([seed, zlib.crc32(race_id.encode("utf-8")), 7])
+    take = sorted(rng.permutation(len(attempts))[: min(per_race, len(attempts))])
+    out = []
+    for i in take:
+        a = attempts.iloc[int(i)]
+        lap, driver = int(a["decision_lap"]) - 1, str(a["driver"])
+        out.append(EvalQuestion(
+            _qid(race_id, "undercut", lap, driver), race_id, lap, driver, "undercut",
+            _text("undercut", lap, driver), "YES" if bool(a["success"]) else "NO", 0.0, synthetic,
+        ))
+    return out
 
 
 @dataclass(frozen=True)

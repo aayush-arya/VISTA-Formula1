@@ -27,6 +27,7 @@ from vista.copilot.agent import (
 )
 from vista.copilot.provider import LLMProvider
 from vista.copilot.tools import Tools
+from vista.data.pit_events import undercut_attempts
 from vista.data.race_state import compute_state
 from vista.evaluation.questions import EvalQuestion
 from vista.models.tyre_baseline import add_features, clean_laps
@@ -96,6 +97,8 @@ class PolicyAnswerer:
         elif q.kind == "degradation":
             name, args = "predict_degradation", {
                 "race_id": q.race_id, "driver": q.driver, "lap": q.lap, "laps_ahead": 1}
+        elif q.kind == "undercut":
+            name, args = "predict_undercut", {"race_id": q.race_id, "driver": q.driver, "lap": q.lap}
         else:
             name, args = "get_race_state", {"race_id": q.race_id, "lap": q.lap}
             if q.driver:
@@ -121,6 +124,10 @@ class PolicyAnswerer:
         if q.kind == "degradation":
             v = data["predicted_delta_s"]
             return f"Predicted lap time delta: {v} s.\nANSWER: {v}"
+        if q.kind == "undercut":
+            pct = data["chance_comes_out_ahead_percent"]
+            yes = "YES" if data["more_likely_outcome"] == "ahead" else "NO"
+            return f"Chance of coming out ahead: {pct} percent.\nANSWER: {yes}"
         if q.kind == "flag":
             return f"The track status is {data['flag']}.\nANSWER: {data['flag']}"
         focus = data["focus"]
@@ -176,10 +183,25 @@ class PriorAnswerer:
         self._cache[race_id] = out
         return out
 
+    def _undercut_prior(self, race_id: str) -> str | None:
+        """The more common outcome among the other development races' undercut attempts."""
+        wins = [
+            bool(x) for r in self.dev_races if r != race_id
+            for x in undercut_attempts(self.laps_by_race[r], r)[0]["success"]
+        ]
+        return ("YES" if sum(wins) * 2 >= len(wins) else "NO") if wins else None
+
     def answer(self, q: EvalQuestion) -> AnswerRecord:
         rec = AnswerRecord("", "no_answer", provider=self.name, is_mock=True, prompt=prompt_for(q))
         if q.kind == "rule":
             rec.text = "I do not know the regulations."
+            return rec
+        if q.kind == "undercut":
+            v = self._undercut_prior(q.race_id)
+            if v is None:
+                rec.text = "No other race has anything to take a typical value from."
+                return rec
+            rec.text, rec.stop_reason = f"Typically {v}.\nANSWER: {v}", "answer"
             return rec
         priors = self._priors(q.race_id)
         if priors is None:

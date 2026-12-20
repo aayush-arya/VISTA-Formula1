@@ -23,7 +23,12 @@ from pathlib import Path
 from vista.copilot.provider import ProviderError, QuotaExhaustedError
 from vista.copilot.rules import RuleIndex, load_chunks_json, load_local_corpus
 from vista.evaluation.ablations import load_settings
-from vista.evaluation.loaders import holdout_race, load_laps, load_provider
+from vista.evaluation.loaders import (
+    holdout_race,
+    load_laps,
+    load_provider,
+    load_undercut_training,
+)
 from vista.evaluation.questions import load_rule_questions
 from vista.evaluation.report import format_table, write_run
 from vista.evaluation.runner import RunInputs, check_split, run_evaluation
@@ -36,6 +41,11 @@ def main() -> int:
     p.add_argument("--config", type=Path, default=ROOT / "configs" / "eval.yaml")
     p.add_argument("--races-config", type=Path, default=ROOT / "configs" / "races.yaml")
     p.add_argument("--laps-dir", type=Path, default=ROOT / "data" / "processed" / "laps")
+    p.add_argument("--extra-laps-dir", type=Path, default=ROOT / "data" / "processed" / "safety_car_laps",
+                   help="more races used only to train the undercut tool (never evaluated)")
+    p.add_argument("--include-extra-races", action="store_true",
+                   help="also evaluate on the races in --extra-laps-dir (for the strategy questions, "
+                        "which need more races than the five development ones)")
     p.add_argument("--races", help="comma-separated race ids to evaluate (default: all development races)")
     p.add_argument("--final", action="store_true", help="evaluate the held-out race, once, for reporting")
     p.add_argument("--provider", help="package.module:factory for a real LLMProvider")
@@ -53,6 +63,8 @@ def main() -> int:
     if args.per_kind:
         settings = replace(settings, per_kind=args.per_kind)
     laps = load_laps(args.laps_dir)
+    if args.include_extra_races:
+        laps = {**laps, **load_laps(args.extra_laps_dir)}
     holdout = holdout_race(args.races_config)
     dev = [r for r in laps if r != holdout]
     eval_races = [holdout] if args.final and holdout else (
@@ -79,6 +91,12 @@ def main() -> int:
     except ProviderError as exc:
         print(f"cannot start the provider: {exc}", file=sys.stderr)
         return 2
+    undercut_training = None
+    if "undercut" in (settings.kinds or ()):
+        undercut_training = load_undercut_training([args.laps_dir, args.extra_laps_dir], holdout)
+        n = sum(len(t) for t in undercut_training.values())
+        print(f"undercut tool trains on {n} attempts in {len(undercut_training)} races "
+              "(the race being asked about is always left out)", file=sys.stderr)
     mode = "final" if args.final else "dev"
     run_id = args.run_id or f"{mode}-s{settings.seed}-{'model' if provider else 'offline'}"
     cache_dir = (args.cache_dir or args.out / "cache") if provider else None
@@ -86,7 +104,7 @@ def main() -> int:
     try:
         result = run_evaluation(
             RunInputs(laps, eval_races, holdout, args.final, rules, rule_qs, args.synthetic,
-                      cache_dir, progress),
+                      cache_dir, progress, undercut_training=undercut_training),
             settings, provider=provider, run_id=run_id, title=args.title,
         )
     except QuotaExhaustedError as exc:

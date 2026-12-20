@@ -37,10 +37,17 @@ from vista.evaluation.answerers import (
     PolicyAnswerer,
     PriorAnswerer,
 )
-from vista.evaluation.questions import LAP_KINDS, EvalQuestion, Kind, generate_questions
+from vista.evaluation.questions import (
+    LAP_KINDS,
+    EvalQuestion,
+    Kind,
+    generate_questions,
+    undercut_questions,
+)
 from vista.evaluation.scoring import Score, score_answer
 from vista.evaluation.uncertainty import cluster_bootstrap_mean
 from vista.models.degradation import FittedDegradation, fit_degradation
+from vista.models.undercut import DEFAULT_FEATURES, FEATURE_SETS, UndercutModel, fit_undercut
 
 CATEGORY_LABELS = {
     "no_answer": "No answer",
@@ -80,6 +87,7 @@ class RunInputs:
     synthetic: bool = False
     cache_dir: Path | None = None  # resumable answers for a real provider
     progress: Callable[[str], None] | None = None
+    undercut_training: dict[str, pd.DataFrame] | None = None  # attempts of every non-held-out race
 
 
 @dataclass
@@ -98,6 +106,7 @@ class _Tooling:
             for r, df in inputs.laps_by_race.items()
         }
         self._fits: dict[str, FittedDegradation | None] = {}
+        self._undercut: dict[str, UndercutModel | None] = {}
 
     def pool(self, race_id: str) -> list[str]:
         """Development races usable for training when evaluating `race_id`."""
@@ -115,6 +124,22 @@ class _Tooling:
                 self._fits[race_id] = None
         return self._fits[race_id]
 
+    def undercut_fit(self, race_id: str) -> UndercutModel | None:
+        """Fitted on every other non-held-out race: never on the race being asked about."""
+        if race_id not in self._undercut:
+            tables = {
+                r: t for r, t in (self.inputs.undercut_training or {}).items()
+                if r != race_id and r != self.inputs.holdout and len(t)
+            }
+            try:
+                self._undercut[race_id] = (
+                    fit_undercut(list(tables.values()), FEATURE_SETS[DEFAULT_FEATURES], list(tables))
+                    if tables else None
+                )
+            except ValueError:
+                self._undercut[race_id] = None
+        return self._undercut[race_id]
+
     def tools_for(self, allowed: frozenset[str]) -> Callable[[str], Tools]:
         cache: dict[str, Tools] = {}
 
@@ -126,12 +151,15 @@ class _Tooling:
         def factory(race_id: str) -> Tools:
             if race_id not in cache:
                 ctx = ToolContext(
-                    laps_for=laps_for, degradation=self.fit(race_id), rules=self.inputs.rules,
+                    laps_for=laps_for, rules=self.inputs.rules,
+                    degradation=self.fit(race_id) if "predict_degradation" in allowed else None,
+                    undercut=self.undercut_fit(race_id) if "predict_undercut" in allowed else None,
                     is_demo=self.inputs.synthetic,
                 )
                 cache[race_id] = build_registry(
                     ctx, rules="search_rules" in allowed,
                     predictions="predict_degradation" in allowed, state="get_race_state" in allowed,
+                    undercut="predict_undercut" in allowed,
                 )
             return cache[race_id]
 
@@ -259,17 +287,24 @@ def run_evaluation(
 
     questions: list[EvalQuestion] = []
     skipped: list[str] = []
+    wanted = settings.kinds or LAP_KINDS
     for race in inputs.eval_races:
-        kinds: tuple[Kind, ...] = LAP_KINDS
+        kinds: tuple[Kind, ...] = tuple(k for k in LAP_KINDS if k in wanted)
         if not tooling.pool(race):
             kinds = tuple(k for k in kinds if k != "degradation")
-            if "degradation" not in skipped:
+            if "degradation" in wanted and "degradation" not in skipped:
                 skipped.append("degradation")
-        questions += generate_questions(
-            tooling.laps[race], seed=settings.seed, per_kind=settings.per_kind,
-            gap_tol_s=settings.gap_tol_s, degradation_tol_s=settings.degradation_tol_s,
-            synthetic=inputs.synthetic, kinds=kinds,
-        )
+        if kinds:
+            questions += generate_questions(
+                tooling.laps[race], seed=settings.seed, per_kind=settings.per_kind,
+                gap_tol_s=settings.gap_tol_s, degradation_tol_s=settings.degradation_tol_s,
+                synthetic=inputs.synthetic, kinds=kinds,
+            )
+        if "undercut" in wanted:
+            questions += undercut_questions(
+                tooling.laps[race], seed=settings.seed, per_race=settings.undercut_per_race,
+                synthetic=inputs.synthetic,
+            )
     if inputs.rules is not None:
         questions += inputs.rule_questions
     if not questions:
