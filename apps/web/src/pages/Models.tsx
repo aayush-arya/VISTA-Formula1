@@ -29,7 +29,7 @@ export function Models() {
           </div>
         )}
         {data?.map((m) => (
-          <article key={m.id} className="rounded-lg border border-border bg-surface p-4">
+          <article key={m.id} className="glass rounded-lg border border-border p-4">
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-base font-semibold">{m.name}</h2>
               <Pill tone={m.status === "baseline" ? "warning" : "neutral"}>
