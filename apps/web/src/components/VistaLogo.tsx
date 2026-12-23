@@ -1,5 +1,10 @@
-/** Original VISTA mark with a one-off "car resolves into the logo" animation (see styles/brand.css). */
+import type { CSSProperties } from "react";
+import { t } from "../i18n";
+
+/** Original VISTA mark: a one-off "car resolves into the logo" animation, then a wordmark whose
+ *  letters drive in, with speed streaks and a passing light (see styles/brand.css). */
 export function VistaLogo({ compact = false }: { compact?: boolean }) {
+  const name = t("app.name");
   return (
     <div className={`vista-logo ${compact ? "compact" : ""}`}>
       <svg className="vista-symbol" viewBox="0 0 42 30" aria-hidden="true">
@@ -15,8 +20,19 @@ export function VistaLogo({ compact = false }: { compact?: boolean }) {
         <path className="symbol-rail rail-two" d="M8 20h14l-5 5H3Z" />
         <path className="symbol-apex" d="M30 19h10l-6 6H24Z" />
       </svg>
-      <span className="vista-word">
-        V<span>I</span>STA
+      <span className="vista-word" role="img" aria-label={name}>
+        <span className="vista-streaks" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="vista-letters" aria-hidden="true">
+          {Array.from(name).map((letter, i) => (
+            <b key={i} data-letter={letter} style={{ "--i": i } as CSSProperties}>
+              {letter}
+            </b>
+          ))}
+        </span>
       </span>
     </div>
   );
