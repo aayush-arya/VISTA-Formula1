@@ -1,5 +1,6 @@
 import type { components } from "../api/schema";
 import { t } from "../i18n";
+import { isStandIn } from "../lib/evalRows";
 import { IntervalBar } from "./IntervalBar";
 import { Pill } from "./Pill";
 
@@ -88,7 +89,7 @@ export function EvaluationTable({ rows }: { rows: Row[] }) {
               {showProvider && (
                 <td className="px-3 py-3">
                   <span className="num whitespace-nowrap text-xs">{r.provider}</span>
-                  {r.is_mock && (
+                  {isStandIn(r) && (
                     <span className="ml-2 align-middle">
                       <Pill tone="warning">{t("eval.standIn")}</Pill>
                     </span>

@@ -6,6 +6,7 @@ import { Panel } from "../components/Panel";
 import { Pill } from "../components/Pill";
 import { EmptyState, ErrorState, Skeleton } from "../components/states";
 import { t } from "../i18n";
+import { isStandIn } from "../lib/evalRows";
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
@@ -29,7 +30,7 @@ export function Evaluation() {
   const config = run?.rows.some((r) => r.config === picked) ? picked : run?.rows[0]?.config;
   const shares = run?.error_analysis.filter((e) => !e.config || e.config === config) ?? [];
   const failures = run?.failures.filter((f) => !f.config || f.config === config) ?? [];
-  const standIn = run?.rows.some((r) => r.is_mock) ?? false;
+  const standIn = run?.rows.some(isStandIn) ?? false;
 
   return (
     <section className="mx-auto max-w-[1380px] space-y-4">
